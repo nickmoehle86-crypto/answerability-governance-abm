@@ -1,0 +1,10 @@
+independence,configuration,econ_loss_usd_m,unowned_usd_m,touched_pct
+0,DoA,4.29,2.2,49.9
+0,HCOT-execute,3.67,0.04,100
+0,HCOT-RRAR,3.67,0.04,56.8
+0.5,DoA,3.35,2.2,49.9
+0.5,HCOT-execute,2.1,0.04,100
+0.5,HCOT-RRAR,2.71,0.04,56.8
+1,DoA,2.4,2.2,49.9
+1,HCOT-execute,0.55,0.04,100
+1,HCOT-RRAR,1.74,0.04,56.8

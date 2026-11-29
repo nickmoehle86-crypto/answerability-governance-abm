@@ -1,0 +1,4 @@
+world,steps_per_purchase,touches_per_100,decisions_owned_pct,per_tx_loss_usd_m,scheme_loss_usd_m,unowned_usd_m,unowned_pct
+Human (pre-agentic),10.59,1059.4,100,3.52,0.15,0,0
+"DoA (agents, rules kept)",10.59,49.9,50.4,3.52,0.76,2.2,51.2
+HCOT-RRAR (framework),9.59,71.8,90.2,3.52,0.15,0.04,1.1

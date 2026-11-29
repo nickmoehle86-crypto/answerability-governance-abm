@@ -1,0 +1,5 @@
+configuration,per_tx_loss_usd_m,scheme_loss_usd_m,unowned_usd_m,unowned_pct,touched_pct,touches_per_100
+DoA,3.52,0.76,2.2,51.2,49.9,49.9
+HCOT-execute,3.52,0.15,0.04,1.1,100,254
+HCOT-execute+redesign,3.52,0.15,0.04,1.1,100,160.6
+HCOT-RRAR,3.52,0.15,0.04,1.1,56.8,66

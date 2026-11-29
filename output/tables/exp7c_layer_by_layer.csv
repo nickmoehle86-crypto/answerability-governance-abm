@@ -1,0 +1,15 @@
+layer,name,disposition_as_printed,executor,human_touches_per_100,human_owned_pct,doa_touches_per_100,doa_owned_pct,hcot_rrar_touches_per_100,hcot_rrar_owned_pct
+1,Requisition creation,Automate,script->agent,100,n/a,0,n/a,0,n/a
+2,Budget availability check,Automate,script,100,n/a,0,n/a,0,n/a
+3,Approval routing,Remove,--,100,n/a,0,n/a,0,n/a
+4,Supplier selection,Redesign,script->agent(J),100,100,0,49.9,0,100
+5,Supplier admission,Redesign,script+agent,0.4,100,0,0,0.4,100
+6,Sanctions screening,Retain,script+agent(S),100,100,0,49.9,5.3,100
+7,Spend authorisation,Retain,script+agent(S),49.9,100,49.9,49.9,49.9,49.9
+8,PO issuance,Automate,script,100,n/a,0,n/a,0,n/a
+9,Goods receipt,Automate,script,100,n/a,0,n/a,0,n/a
+10,Three-way match,Redesign,"script+agent(S,J)",100,100,0,49.9,6.7,100
+11,Exception handling,Retain,agent(J),4,100,0,49.9,4,100
+12,Payment release,Redesign,script,100,100,0,49.9,0.4,100
+13,Contract award,Retain,agent(J),5.1,100,0,100,5.1,100
+14,Audit trail,Automate,script,100,n/a,0,n/a,0,n/a

@@ -1,0 +1,3 @@
+config,mean_pct,sd,p2_5,p97_5
+DoA,51,7.49,37.3,64.4
+HCOT-RRAR,1.1,0.42,0.5,1.9

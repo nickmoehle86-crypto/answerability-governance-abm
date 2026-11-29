@@ -1,0 +1,6 @@
+configuration,legal_usd_m,fraud_usd_m,finance_usd_m,novel_usd_m,scheme_usd_m,total_usd_m,touches_per_100
+DoA,0.17,1.13,0.04,0.09,0.76,2.2,49.9
+"HCOT-RRAR, all origin triggers",0,0,0.04,0,0,0.04,66
+HCOT-RRAR without sanctions trigger,0.17,0,0.04,0,0,0.21,60.6
+HCOT-RRAR without match trigger,0,1.13,0.04,0,0.76,1.93,59.3
+HCOT-RRAR without exception trigger,0,0,0.04,0.09,0,0.13,62

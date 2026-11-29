@@ -1,0 +1,13 @@
+disposition,world,steps_per_purchase,touches_per_100,decisions_owned_pct
+Remove,Human,1,100,n/a
+Remove,DoA,1,0,n/a
+Remove,HCOT-RRAR,0,0,n/a
+Automate,Human,5,500,n/a
+Automate,DoA,5,0,n/a
+Automate,HCOT-RRAR,5,0,n/a
+Redesign,Human,3,300.4,100
+Redesign,DoA,3,0,49.9
+Redesign,HCOT-RRAR,3,7.5,100
+Retain,Human,1.59,159,100
+Retain,DoA,1.59,49.9,51.1
+Retain,HCOT-RRAR,1.59,64.3,76.2
