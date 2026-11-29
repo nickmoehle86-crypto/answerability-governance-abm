@@ -1,0 +1,387 @@
+observer> run-everything
+v41-check: V4.1 with the V4 settings (one level 0.95, split 0.25)
+DoA        unowned% 62.2%   per-tx loss $3.01M   (V4: 62.2%, $3.01M)
+HCOT-RRAR  unowned% 1.9%   (V4: 1.9%)
+V4.1 with the new defaults (structured 0.95, judgement 0.80, split 0.11)
+DoA        unowned% 51.2%   per-tx loss $3.52M   scheme loss $0.76M
+HCOT-RRAR  unowned% 1.1%   per-tx loss $3.52M   scheme loss $0.15M
+v41-check finished in 0.4 minutes.
+MODEL V4.1 -- full run of exp1-exp7, 200 replications per row
+capability: structured 0.95, judgement-heavy 0.8; split rate 0.11
+
+======================================================================
+EXP 1  Regimes, and what Retain means   [Result 1 | SQ3a | review burden]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+configuration           per-tx loss  scheme loss  unowned    unowned%  % touched  touches/100
+DoA                     $3.52M       $0.76M       $2.2M      51.2%     49.9%      49.9
+HCOT-execute            $3.52M       $0.15M       $0.04M     1.1%      100%       254
+HCOT-execute+redesign   $3.52M       $0.15M       $0.04M     1.1%      100%       160.6
+HCOT-RRAR               $3.52M       $0.15M       $0.04M     1.1%      56.8%      66
+Read: per-tx loss is identical in every row -- under parity, routing
+work to a human buys no detection. Scheme loss differs only because an
+owned match layer holds an aggregate view (scope, not skill). Unowned
+exposure depends on the regime; human workload on what Retain means.
+
+======================================================================
+EXP 2  Capability sweep under parity   [Result 2 | RQ | SQ2 | SQ3b]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+capability = structured level; judgement-heavy level = structured - 0.15 (V4.1)
+DoA
+capability  total loss  unowned    unowned%  per-tx unowned  scheme unowned  per-tx unowned%
+0.8         $13.23M     $6.18M     46.7%     $5.41M          $0.76M          43.4%
+0.85        $10.24M     $4.85M     47.3%     $4.08M          $0.76M          43.1%
+0.9         $7.23M      $3.5M      48.5%     $2.74M          $0.76M          42.4%
+0.95        $4.29M      $2.2M      51.2%     $1.43M          $0.76M          40.7%
+0.975       $2.77M      $1.48M     53.6%     $0.72M          $0.76M          36%
+0.99        $1.9M       $1.1M      57.8%     $0.33M          $0.76M          29.3%
+
+HCOT-RRAR
+capability  total loss  unowned    unowned%  % touched  touches/100
+0.8         $12.73M     $0.15M     1.2%      56.1%      64.5
+0.85        $9.7M       $0.12M     1.2%      56.3%      65
+0.9         $6.65M      $0.08M     1.1%      56.5%      65.5
+0.95        $3.67M      $0.04M     1.1%      56.8%      66
+0.975       $2.13M      $0.02M     0.9%      56.9%      66.2
+0.99        $1.25M      $0.01M     0.6%      56.9%      66.3
+Read the last DoA column: the per-transaction unowned share falls as
+capability rises, because structured misses (legal, fraud; mostly
+unowned) shrink faster than judgement misses (novel cases; mostly owned).
+The scheme channel does not move at all, so the TOTAL unowned share
+still rises. Total failures fall throughout.
+
+======================================================================
+EXP 3  Lowering the auto-approval floor   [Result 3 | SQ4]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+DoA
+floor     unowned    unowned%  % beneath floor  % touched  touches/100
+$500      $1.31M     30.5%     100%             82%        82
+$1000     $1.59M     37%       100%             71.7%      71.7
+$2500     $2.2M      51.2%     100%             49.9%      49.9
+$10000    $3.29M     76.6%     100%             16.2%      16.2
+$25000    $3.8M      88.7%     100%             5.1%       5.1
+
+HCOT-RRAR
+floor     unowned    unowned%  % beneath floor  % touched  touches/100
+$500      $0.02M     0.6%      100%             84.5%      98
+$1000     $0.02M     0.7%      100%             75.6%      87.8
+$2500     $0.04M     1.1%      100%             56.8%      66
+$10000    $0.11M     2.9%      100%             27.7%      32.3
+$25000    $0.17M     4.5%      100%             18.1%      21.1
+
+Read: compare what DoA must review to approach the unowned exposure
+HCOT-RRAR reaches -- at every floor.
+
+======================================================================
+EXP 4  Legitimate splitting near the floor   [Result 4 | superset claim]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+split rate  DoA unowned  HCOT financial  HCOT legal+fraud+novel  HCOT scheme
+0           $2.01M       $0.02M          $0M                     $0M
+0.11        $2.2M        $0.04M          $0M                     $0M
+0.25        $2.46M       $0.06M          $0M                     $0M
+0.6         $3.08M       $0.11M          $0M                     $0M
+0.9         $3.62M       $0.16M          $0M                     $0M
+Read: the framework inherits the amount arm's weakness (financial
+column) and nothing else (the other two columns stay at zero).
+
+======================================================================
+EXP 5  Layer by layer   [SQ1 | RQ part 2 | SQ3b]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+configuration                 legal    fraud    finance  novel    scheme   total    touches/100
+DoA                           $0.17M   $1.13M   $0.04M   $0.09M   $0.76M   $2.2M    49.9
+HCOT-RRAR, all origin triggers$0M      $0M      $0.04M   $0M      $0M      $0.04M   66
+  without sanctions trigger   $0.17M   $0M      $0.04M   $0M      $0M      $0.21M   60.6
+  without match trigger       $0M      $1.13M   $0.04M   $0M      $0.76M   $1.93M   59.3
+  without exception trigger   $0M      $0M      $0.04M   $0.09M   $0M      $0.13M   62
+
+Marginal value of each origin trigger (exposure brought under ownership
+per additional human touch):
+  without sanctions trigger   owns $0.17M more for 5.32 touches/100  =  $322 per touch
+  without match trigger       owns $1.89M more for 6.71 touches/100  =  $2821 per touch
+  without exception trigger   owns $0.09M more for 4 touches/100  =  $235 per touch
+Caution: these yields are in dollars. The model values a novel case at
+its transaction amount, so it cannot see the non-financial weight that
+is the reason for retaining exception handling. Read the exception row
+as a lower bound, not as a verdict.
+
+======================================================================
+EXP 6  Robustness   [boundary conditions]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+(a) If human review IS an independent second check
+independence  configuration           econ loss  unowned    % touched
+0             DoA                     $4.29M     $2.2M      49.9%
+0             HCOT-execute            $3.67M     $0.04M     100%
+0             HCOT-RRAR               $3.67M     $0.04M     56.8%
+0.5           DoA                     $3.35M     $2.2M      49.9%
+0.5           HCOT-execute            $2.1M      $0.04M     100%
+0.5           HCOT-RRAR               $2.71M     $0.04M     56.8%
+1             DoA                     $2.4M      $2.2M      49.9%
+1             HCOT-execute            $0.55M     $0.04M     100%
+1             HCOT-RRAR               $1.74M     $0.04M     56.8%
+
+(b) HCOT-RRAR workload as the agent's false-alarm rate rises
+false alarms  % touched  touches/100
+0.01          55.9%      64.1
+0.02          56.8%      66
+0.05          59.4%      71.7
+0.1           63.5%      81.3
+
+(c) DoA: what the rising unowned share depends on
+capability  share, with schemes  per-tx share  share, no schemes
+0.8         46.7%                43.4%         43.4%
+0.95        51.2%                40.7%         40.7%
+0.99        57.8%                29.3%         29.3%
+Read: without aggregate-only failures the unowned share falls as
+capability rises (structured misses shrink faster than judgement misses).
+The total share RISES only where failures need a view across transactions.
+
+======================================================================
+EXP 7  The full process: Remove / Automate / Redesign / Retain   [RRAR]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+(a) The three worlds, whole process (per purchase / per 100 purchases)
+world                      steps/purch  touches/100  decisions owned  per-tx loss  scheme loss  unowned   unowned%
+Human (pre-agentic)        10.59        1059.4       100%             $3.52M       $0.15M       $0M       0%
+DoA (agents, rules kept)   10.59        49.9         50.4%            $3.52M       $0.76M       $2.2M     51.2%
+HCOT-RRAR (framework)      9.59         71.8         90.2%            $3.52M       $0.15M       $0.04M    1.1%
+
+(b) By disposition: steps per purchase | human touches per 100 | decisions owned
+disposition Human                      DoA                        HCOT-RRAR
+Remove      1 | 100 | n/a              1 | 0 | n/a                0 | 0 | n/a                
+Automate    5 | 500 | n/a              5 | 0 | n/a                5 | 0 | n/a                
+Redesign    3 | 300.4 | 100%           3 | 0 | 49.9%              3 | 7.5 | 100%             
+Retain      1.59 | 159 | 100%          1.59 | 49.9 | 51.1%        1.59 | 64.3 | 76.2%        
+
+(c) Layer by layer: human touches per 100 purchases / decisions owned
+layer                             disposition executor           Human           DoA             HCOT-RRAR
+ 1 Requisition creation           Automate    script->agent      100 / n/a       0 / n/a         0 / n/a         
+ 2 Budget availability check      Automate    script             100 / n/a       0 / n/a         0 / n/a         
+ 3 Approval routing               Remove      --                 100 / n/a       0 / n/a         0 / n/a         
+ 4 Supplier selection             Redesign    script->agent(J)   100 / 100%      0 / 49.9%       0 / 100%        
+ 5 Supplier admission             Redesign    script+agent       0.4 / 100%      0 / 0%          0.4 / 100%      
+ 6 Sanctions screening            Retain      script+agent(S)    100 / 100%      0 / 49.9%       5.3 / 100%      
+ 7 Spend authorisation            Retain      script+agent(S)    49.9 / 100%     49.9 / 49.9%    49.9 / 49.9%    
+ 8 PO issuance                    Automate    script             100 / n/a       0 / n/a         0 / n/a         
+ 9 Goods receipt                  Automate    script             100 / n/a       0 / n/a         0 / n/a         
+10 Three-way match                Redesign    script+agent(S,J)  100 / 100%      0 / 49.9%       6.7 / 100%      
+11 Exception handling             Retain      agent(J)           4 / 100%        0 / 49.9%       4 / 100%        
+12 Payment release                Redesign    script             100 / 100%      0 / 49.9%       0.4 / 100%      
+13 Contract award                 Retain      agent(J)           5.1 / 100%      0 / 100%        5.1 / 100%      
+14 Audit trail                    Automate    script             100 / n/a       0 / n/a         0 / n/a         
+Read: Remove takes steps out of the process; Automate moves them from
+people to agents with nothing to own; Redesign and Retain keep a named
+owner for every decision someone must answer for, at a fraction of the
+human work of the pre-agentic world. Under DoA, agents take the work
+and below the floor the owner goes with it.
+
+Finished in 5.2 minutes.
+
+======================================================================
+EXP 8a  Detection of an unowned scheme   [Result 2 | Wording B]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+capability  p(detect unowned)  scheme unowned  total unowned%  per-tx unowned%
+0.8         0.02               $0.76M          46.7%           43.4%
+0.8         0.05               $0.74M          46.6%           43.4%
+0.8         0.1                $0.7M           46.4%           43.4%
+0.8         0.25               $0.57M          45.9%           43.4%
+0.8         0.5                $0.38M          45.1%           43.4%
+0.8         0.95               $0.03M          43.6%           43.4%
+0.95        0.02               $0.76M          51.2%           40.7%
+0.95        0.05               $0.74M          50.9%           40.7%
+0.95        0.1                $0.7M           50.5%           40.7%
+0.95        0.25               $0.57M          49%             40.7%
+0.95        0.5                $0.38M          46.4%           40.7%
+0.95        0.95               $0.03M          41.2%           40.7%
+0.99        0.02               $0.76M          57.8%           29.3%
+0.99        0.05               $0.74M          57.2%           29.3%
+0.99        0.1                $0.7M           56.2%           29.3%
+0.99        0.25               $0.57M          53.1%           29.3%
+0.99        0.5                $0.38M          47%             29.3%
+0.99        0.95               $0.03M          31.4%           29.3%
+Read: if the total unowned% stops rising with capability once
+p(detect unowned) is large, Wording B is a statement about who is
+given the cross-invoice view, not an independent result.
+
+======================================================================
+EXP 8b  Severity multipliers   [Result 5 | calibration]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+config      legal x  fraud x  unowned    unowned%
+DoA         0.5      0.25     $1.27M     51.6%
+DoA         0.5      0.5      $1.55M     51.4%
+DoA         0.5      1        $2.11M     51.2%
+DoA         0.5      2        $3.24M     51%
+DoA         1        0.25     $1.35M     51.6%
+DoA         1        0.5      $1.63M     51.5%
+DoA         1        1        $2.2M      51.2%
+DoA         1        2        $3.33M     51%
+DoA         2        0.25     $1.52M     51.7%
+DoA         2        0.5      $1.8M      51.5%
+DoA         2        1        $2.37M     51.3%
+DoA         2        2        $3.5M      51.1%
+HCOT-RRAR   0.5      0.25     $0.04M     2.1%
+HCOT-RRAR   0.5      0.5      $0.04M     1.6%
+HCOT-RRAR   0.5      1        $0.04M     1.1%
+HCOT-RRAR   0.5      2        $0.04M     0.7%
+HCOT-RRAR   1        0.25     $0.04M     1.9%
+HCOT-RRAR   1        0.5      $0.04M     1.5%
+HCOT-RRAR   1        1        $0.04M     1.1%
+HCOT-RRAR   1        2        $0.04M     0.7%
+HCOT-RRAR   2        0.25     $0.04M     1.7%
+HCOT-RRAR   2        0.5      $0.04M     1.3%
+HCOT-RRAR   2        1        $0.04M     1%
+HCOT-RRAR   2        2        $0.04M     0.6%
+
+======================================================================
+EXP 8c  Problem incidence scaled   [A11 | calibration]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+config      scale   unowned    unowned%
+DoA         0.5     $1.48M     58.2%
+DoA         1       $2.2M      51.2%
+DoA         2       $3.62M     46%
+HCOT-RRAR   0.5     $0.02M     1%
+HCOT-RRAR   1       $0.04M     1.1%
+HCOT-RRAR   2       $0.07M     1%
+
+======================================================================
+EXP 8d  Scheme rate, bad-actor share, audit rate   [environment]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+scheme-rate  bad-actor  audit   scheme unowned  total unowned%
+0.01         0.02       0       $0.16M          43.2%
+0.01         0.02       0.02    $0.16M          43.2%
+0.01         0.02       0.1     $0.16M          43.2%
+0.01         0.05       0       $0.32M          45.7%
+0.01         0.05       0.02    $0.32M          45.7%
+0.01         0.05       0.1     $0.32M          45.7%
+0.01         0.1        0       $0.6M           49.4%
+0.01         0.1        0.02    $0.6M           49.4%
+0.01         0.1        0.1     $0.6M           49.4%
+0.05         0.02       0       $0.76M          51.2%
+0.05         0.02       0.02    $0.76M          51.2%
+0.05         0.02       0.1     $0.76M          51.2%
+0.05         0.05       0       $1.54M          58.7%
+0.05         0.05       0.02    $1.54M          58.7%
+0.05         0.05       0.1     $1.54M          58.7%
+0.05         0.1        0       $3.01M          68%
+0.05         0.1        0.02    $3.01M          68%
+0.05         0.1        0.1     $3.01M          68%
+0.1          0.02       0       $1.52M          58.5%
+0.1          0.02       0.02    $1.52M          58.5%
+0.1          0.02       0.1     $1.52M          58.5%
+0.1          0.05       0       $3.05M          68.2%
+0.1          0.05       0.02    $3.05M          68.2%
+0.1          0.05       0.1     $3.05M          68.2%
+0.1          0.1        0       $6.02M          78.1%
+0.1          0.1        0.02    $6.02M          78.1%
+0.1          0.1        0.1     $6.02M          78.1%
+
+======================================================================
+EXP 8e  Dispersion of the unowned share over replications   [all tables]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+config      mean%    sd      p2.5     p97.5
+DoA         51       7.49    37.3     64.4
+HCOT-RRAR   1.1      0.42    0.5      1.9
+
+======================================================================
+EXP 8f  Risk that grows with purchase amount   [A1 | Result 1, 3]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+mode       slope  config     per-tx loss  unowned   unowned%  per-tx unowned%  beneath floor  % touched
+severity   0      DoA        $3.52M       $2.2M     51.2%     40.7%            100%           49.9%
+severity   0      HCOT-RRAR  $3.52M       $0.04M    1.1%      1.1%             100%           56.8%
+severity   0.25   DoA        $3.5M        $1.89M    44.4%     32.2%            100%           49.9%
+severity   0.25   HCOT-RRAR  $3.5M        $0.04M    1.1%      1.1%             100%           56.8%
+severity   0.5    DoA        $3.49M       $1.63M    38.3%     24.8%            100%           49.9%
+severity   0.5    HCOT-RRAR  $3.49M       $0.04M    1.1%      1.1%             100%           56.8%
+severity   1      DoA        $3.39M       $1.25M    30.1%     14.4%            100%           49.9%
+severity   1      HCOT-RRAR  $3.39M       $0.04M    1.1%      1.1%             100%           56.8%
+incidence  0      DoA        $3.52M       $2.2M     51.2%     40.7%            100%           49.9%
+incidence  0      HCOT-RRAR  $3.52M       $0.04M    1.1%      1.1%             100%           56.8%
+incidence  0.25   DoA        $3.53M       $1.9M     44.2%     32.2%            100%           49.9%
+incidence  0.25   HCOT-RRAR  $3.53M       $0.04M    1.1%      1.1%             100%           56.3%
+incidence  0.5    DoA        $3.51M       $1.63M    38.1%     24.6%            100%           49.9%
+incidence  0.5    HCOT-RRAR  $3.51M       $0.04M    1%        1.1%             100%           55.9%
+incidence  1      DoA        $3.42M       $1.25M    30%       14.3%            100%           49.9%
+incidence  1      HCOT-RRAR  $3.42M       $0.04M    1.1%      1.1%             100%           55.3%
+Read: slope 0 is the V4.1 default. If DoA's unowned% stays far above
+HCOT-RRAR's as the slope rises, the gap does not rest on assumption A1.
+Per-tx loss should stay near its slope-0 value in the severity rows.
+
+======================================================================
+EXP 10  Two capability levels   [Result 2 robustness | E12]
+replications per row: 200   (paired seeds from 4242)
+======================================================================
+structured  judgement  DoA unowned%  HCOT unowned%  gap (pp)  DoA per-tx loss  DoA novel unowned  HCOT scheme loss
+0.8         0.65       46.7%         1.2%           45.5      $12.46M          $0.16M             $0.27M
+0.8         0.8        48.1%         1.3%           46.8      $11.94M          $0.09M             $0.15M
+0.8         0.9        49%           1.3%           47.7      $11.59M          $0.05M             $0.07M
+0.8         0.95       49.5%         1.3%           48.2      $11.42M          $0.02M             $0.03M
+0.8         0.99       49.9%         1.4%           48.6      $11.29M          $0M                $0.01M
+0.9         0.65       46.8%         1.1%           45.7      $6.82M           $0.16M             $0.27M
+0.9         0.8        49.3%         1.2%           48.1      $6.3M            $0.09M             $0.15M
+0.9         0.9        51.2%         1.3%           49.9      $5.95M           $0.05M             $0.07M
+0.9         0.95       52.1%         1.3%           50.8      $5.78M           $0.02M             $0.03M
+0.9         0.99       52.9%         1.3%           51.6      $5.64M           $0M                $0.01M
+0.95        0.65       47.1%         0.9%           46.2      $4.05M           $0.16M             $0.27M
+0.95        0.8        51.2%         1.1%           50.2      $3.52M           $0.09M             $0.15M
+0.95        0.9        54.6%         1.2%           53.4      $3.18M           $0.05M             $0.07M
+0.95        0.95       56.4%         1.3%           55.1      $3.01M           $0.02M             $0.03M
+0.95        0.99       58%           1.3%           56.6      $2.87M           $0M                $0.01M
+0.99        0.65       46.3%         0.4%           45.9      $1.8M            $0.16M             $0.27M
+0.99        0.8        54.8%         0.6%           54.2      $1.27M           $0.09M             $0.15M
+0.99        0.9        63.2%         0.8%           62.4      $0.93M           $0.05M             $0.07M
+0.99        0.95       68.8%         1%             67.7      $0.76M           $0.02M             $0.03M
+0.99        0.99       74.2%         1.3%           72.9      $0.62M           $0M                $0.01M
+DoA unowned share above HCOT-RRAR's in 20 of 20 cells (E12).
+Read: the judgement level moves the novel-case and scheme channels;
+the structured level moves legal, fraud and financial misses. Neither
+changes who owns what, so the gap between the worlds should persist.
+
+======================================================================
+EXP 9  Global sweep (V4.1, 17 inputs): 200 Latin hypercube draws   [Section 4.5]
+replications per row: 20   (paired seeds from 4242)
+======================================================================
+  draw 10 of 200  (0.8 min)
+  draw 20 of 200  (1.6 min)
+  draw 30 of 200  (2.4 min)
+  draw 40 of 200  (3.1 min)
+  draw 50 of 200  (3.9 min)
+  draw 60 of 200  (4.8 min)
+  draw 70 of 200  (5.6 min)
+  draw 80 of 200  (6.4 min)
+  draw 90 of 200  (7.1 min)
+  draw 100 of 200  (7.9 min)
+  draw 110 of 200  (8.7 min)
+  draw 120 of 200  (9.5 min)
+  draw 130 of 200  (10.3 min)
+  draw 140 of 200  (11 min)
+  draw 150 of 200  (11.8 min)
+  draw 160 of 200  (12.6 min)
+  draw 170 of 200  (13.4 min)
+  draw 180 of 200  (14.2 min)
+  draw 190 of 200  (15 min)
+  draw 200 of 200  (15.7 min)
+
+Draws: 200   replications per run: 20   design seed: 9090
+DoA unowned share > HCOT-RRAR's:  100% of draws
+Gap DoA - HCOT-RRAR (pp):          min 5  median 49.3  max 96.9  (p5 15.5, p95 87.4)
+Unowned share, DoA (%):            p5 17.5  median 53.1  p95 91.6
+Unowned share, HCOT-RRAR (%):      median 2.2  p95 7.4  max 16.8
+Ratio DoA / HCOT-RRAR:             min 4  median 22.4
+Floor test, a DoA floor matches HCOT-RRAR with no more touches:  total 0%   per purchase 0% of draws
+Extra purchases touched by HCOT-RRAR (pp): p5 6.1  median 16.2  p95 27.7
+DoA total unowned share higher at capability 0.99 than 0.80: 73.5% of draws
+Rows per draw are in exp9-sweep.csv (next to the saved model).
+Finished in 15.7 minutes.
+
+run-everything finished. Copy the whole Command Center output and keep it.
+exp9-sweep.csv is next to the saved model.
