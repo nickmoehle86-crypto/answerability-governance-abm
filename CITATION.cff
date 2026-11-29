@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this model, please cite the thesis it belongs to."
+title: "Answerability and the Governance of Agentic Execution: NetLogo model V4.1"
+version: "4.1"
+date-released: 2026-12-01
+license: MIT
+authors:
+  - family-names: "Möhle"
+    given-names: "Nick"
+    affiliation: "Nova School of Business and Economics"
+preferred-citation:
+  type: thesis
+  title: "The Limits of Automation Are Not Limits of Capability: Answerability and the Governance of Agentic Execution"
+  authors:
+    - family-names: "Möhle"
+      given-names: "Nick"
+  institution:
+    name: "Nova School of Business and Economics"
+  year: 2026
+  notes: "Work Project, Master in Management. Supervisor: Leid Zejnilovic."
