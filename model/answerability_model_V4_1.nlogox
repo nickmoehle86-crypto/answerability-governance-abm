@@ -1,0 +1,2544 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[;; =====================================================================
+;;  THE LIMITS OF AUTOMATION ARE NOT LIMITS OF CAPABILITY
+;;  An agent-based model of accountability under agentic execution
+;;  Model V4.1  --  Nick Moehle, Work Project, Nova SBE, 2026
+;;  V4.1 (11 Nov 2026): two capability levels (structured / judgement-heavy),
+;;  executor per layer (deterministic script / stochastic AI agent), layers
+;;  2 and 14 Automate (script), split rate 11%, Experiment 10. See "WHAT
+;;  V4.1 ADDS" below. v41-check reproduces V4 with the old settings.
+;;  (V4 = v3.2, the file Netlogo_current_V4.nlogox.)
+;;  V4.1, 29 Nov 2026: printed Read notes of Exp 2, 6c, 8f corrected
+;;  (text only; no rule, default or seed changed).
+;;  v3.1 (2 Nov 2026): adds Experiment 8f only (risk that grows with the
+;;  purchase amount). Default risk-mode "none" leaves every line of v3
+;;  unchanged in effect: exp1-exp8e reproduce v3 exactly.
+;;  v3.2 (4 Nov 2026): adds v32-check and Experiment 9 (global sensitivity
+;;  sweep) only, at the end of this file. No rule or default changes:
+;;  exp1-exp8f reproduce v3.1 exactly.
+;;  (v3 = v2 plus the full 14-layer process and all four RRAR dispositions;
+;;   v3 draws no extra random numbers, so exp1-exp6 reproduce v2 exactly)
+;; =====================================================================
+;;
+;;  HOW TO USE (no widgets needed)
+;;    1. Paste this whole file into the Code tab of a NEW NetLogo model.
+;;    2. Click "Check". There should be no errors.
+;;    3. In the Command Center (observer>) type ONE of:
+;;         quick-test     -- exp1-exp7 with 2 replications (~1 min)
+;;         run-all        -- exp1-exp7 with 30 replications (set n-reps 200
+;;                           first for the results of record)
+;;         exp1-regimes   ... exp7-rrar         -- one experiment at a time
+;;         exp8-all       -- Experiment 8a-8e (sensitivity), 200 replications
+;;         exp8f-risk-and-size   -- Experiment 8f (v3.1), 200 replications
+;;         v31-check / v32-check -- reproduction checks for v3.1 / v3.2
+;;         exp9-quick     -- Experiment 9 test run (5 draws x 2 replications)
+;;         exp9-global-sweep     -- Experiment 9 (v3.2), ~30-40 min
+;;         v41-check      -- V4.1 reproduces V4 with the old settings (~2 min)
+;;         exp10-two-capabilities -- Experiment 10 (V4.1), ~10 min
+;;         run-everything -- v41-check, exp1-exp8f, exp10, exp9 at the
+;;                           sizes of record (several hours; run overnight)
+;;         demo           -- one visual run of DoA: watch where red collects
+;;         use-config "HCOT-RRAR"  demo-run   -- the same, under the framework
+;;    4. Copy everything printed in the Command Center and keep it.
+;;
+;;  WHICH EXPERIMENT ANSWERS WHICH QUESTION
+;;    exp1-regimes      Result 1; SQ3(a) coverage; the review-burden objection
+;;    exp2-capability   Result 2 (headline); RQ; SQ2; SQ3(b)
+;;    exp3-floor        Result 3; SQ4 (can the floor be tuned?)
+;;    exp4-splitting    Result 4; the framework inherits only the amount arm
+;;    exp5-layers       SQ1; RQ part 2 (which layers the limit binds on); SQ3(b)
+;;    exp6-robustness   boundary conditions: review independence, false alarms,
+;;                      and what the rising unowned share depends on
+;;    exp7-rrar         the instrument: all 14 layers, Remove / Automate /
+;;                      Redesign / Retain, against the pre-agentic baseline
+;;    exp8a-8e          sensitivity of the headline numbers to the assumptions
+;;                      exp1-7 hold fixed: 8a detection of an unowned scheme
+;;                      (Wording B); 8b severities; 8c problem incidence;
+;;                      8d scheme rate, bad-actor share, audit rate;
+;;                      8e dispersion over replications (Result 8)
+;;    exp8f             risk that grows with the purchase amount, in severity
+;;                      or incidence (relaxes assumption A1; Result 8, v3.1)
+;;    exp9              global sensitivity: all 17 assumptions varied together
+;;                      (Latin hypercube); tests Results 1-3 across the whole
+;;                      assumption space, incl. the floor test (SQ4) (v3.2;
+;;                      V4.1 adds the judgement-heavy capability as input 17)
+;;    exp10             the two capability levels varied separately (V4.1)
+;;
+;;  WHAT CHANGED FROM MODEL v1, AND WHY
+;;    (a) OWNED and REVIEWED are now different things. Owned = a named
+;;        human is answerable for the layer. Reviewed = a human looked at
+;;        this particular transaction. The framework requires the first,
+;;        not the second. v1 treated them as one.
+;;    (b) Review burden is measured over ALL transactions. v1 divided by
+;;        problem transactions only, and routed a transaction to a human
+;;        only if it actually HAD a legal/fraud/novel problem -- i.e. the
+;;        governance rule could see latent risk. Real governance cannot.
+;;        In v2 every transaction passes every check it really passes.
+;;    (c) RRAR is implemented, not just Retain. Retain can mean
+;;        "a human executes the check" (retain-mode "execute") or
+;;        "a human owns the layer, the agent executes, the owner handles
+;;        escalations" (retain-mode "own"). Redesign splits the three-way
+;;        match: agent matches, owner handles mismatches.
+;;    (d) Replications use paired random seeds: replication i of every
+;;        configuration sees the same transactions, so differences
+;;        between regimes are differences in governance, not luck.
+;;
+;;  THE FOUR AGENT TYPES (ODD: entities)
+;;    requesters  -- raise purchases (lognormal amounts); may split a
+;;                   purchase to duck the approval floor
+;;    executors   -- the execution layer: deterministic scripts for
+;;                   rule-based steps, stochastic AI agents for the checks
+;;                   that need interpretation or detection (V4.1)
+;;    controllers -- humans: approve, own layers, handle escalations
+;;    vendors     -- counterparties; a subset runs invoice-splitting
+;;                   schemes that are only visible in aggregate
+;;
+;;  WHAT v3 ADDS
+;;    (e) The full procure-to-pay process: all 14 layers of the worked
+;;        example, each with its RRAR disposition. For every layer the model
+;;        counts steps executed, human touches, accountability-bearing
+;;        decisions, and how many of those have a named owner.
+;;    (f) A third world, "Human": the pre-agentic baseline in which people
+;;        execute every layer and the executor is answerable for it. This is
+;;        "accountability was free", modelled directly.
+;;    The ten layers added in v3 carry no simulated dollar loss: there is no
+;;    published data to calibrate one, and inventing it would undermine the
+;;    results. They are measured by human workload and ownership coverage.
+;;    Remove and Automate effects are structural (the step disappears, or its
+;;    executor changes); they are demonstrated, not discovered.
+;;
+;;  WHAT v3.1 ADDS (2 Nov 2026)
+;;    (g) Experiment 8f: two globals, risk-mode and risk-slope, and the
+;;        reporter size-factor. With the default risk-mode "none" every line
+;;        of v3 behaves as before; v31-check confirms it.
+;;
+;;  WHAT v3.2 ADDS (4 Nov 2026)
+;;    (h) Experiment 9, a global sensitivity sweep: a Latin hypercube over
+;;        16 assumptions, each draw run under DoA and HCOT-RRAR, plus the
+;;        floor test (DoA at six floors) and DoA at capability 0.80 / 0.99.
+;;        Writes exp9-sweep.csv. Four globals used by Experiment 9 only
+;;        (sweep-draws, sweep-reps, sweep-seed, sweep-cap-check?).
+;;    (i) v32-check: reproduces v3.1 (62.2% / 1.9%) and runs three
+;;        extreme-value checks (capability 1; floor $1 without splitting).
+;;    No rule or default changes: exp1-exp8f reproduce v3.1 exactly.
+;;
+;;  WHAT V4.1 ADDS (11 Nov 2026; advisor 6-7 Nov, decisions 9 Nov)
+;;    (j) Two capability levels. "capability" is now the STRUCTURED level
+;;        (default 0.95): sanctions screening (legal), single-invoice fraud
+;;        at the three-way match, financial errors at spend authorisation.
+;;        "capability-judgement" is the JUDGEMENT-HEAVY level (default
+;;        0.80): detecting a novel case (exception handling) and recognising
+;;        a scheme across invoices (the match owner's view). Sources:
+;;        Rezaei et al. 2026; Whitehouse et al. 2025; Berghaus et al. 2025.
+;;        The detection rule draws the SAME random number as before and only
+;;        compares it with the level of the problem's category, so purchases
+;;        stay paired across all settings.
+;;    (k) Executors. A deterministic script runs a fixed rule on structured
+;;        data and always gives the same output (no capability level); a
+;;        stochastic AI agent runs the checks that need interpretation or
+;;        detection. Problem rates are those that remain after the scripts:
+;;        the model draws only problems that reach an agent. One executor
+;;        per check; the escalation chain script -> agent -> owner is not
+;;        modelled (it would change how much is detected, not who answers).
+;;    (l) Layers 2 (budget check) and 14 (audit trail) move from Remove to
+;;        Automate (script) under HCOT-RRAR: the step stays and a script
+;;        runs it. Changes only steps per purchase in Experiment 7.
+;;    (m) Default split rate 0.25 -> 0.11 (Palguta & Pertold 2017; Tas 2023).
+;;    (n) Experiment 2 moves both levels together (judgement 0.15 below
+;;        structured); Experiment 6c and 8a do the same. Experiment 10 varies
+;;        the two levels separately. Experiment 9 draws the judgement level
+;;        as a 17th input (0.65-0.95).
+;;    (o) v41-check: with capability-judgement = capability = 0.95 and split
+;;        rate 0.25, V4.1 reproduces V4 (DoA 62.2%, HCOT-RRAR 1.9%).
+;;
+;;  THE 14 LAYERS: DISPOSITION AND EXECUTOR (Master V7, Tables 5 and 5b)
+;;     1 Requisition creation         Automate  script -> agent (free text)
+;;     2 Budget availability check    Automate  script            (V4.1)
+;;     3 Approval routing / queueing  Remove    --
+;;     4 Supplier selection           Redesign  script -> agent (owner's panel)
+;;     5 Supplier admission           Redesign  script + agent; owner admits
+;;     6 Sanctions screening          Retain    script + agent (structured)
+;;     7 Spend authorisation          Retain    script + agent (structured);
+;;                                              amount trigger = DoA
+;;     8 Purchase-order issuance      Automate  script
+;;     9 Goods receipt                Automate  script
+;;    10 Three-way match              Redesign  script + agent (structured);
+;;                                              owner's cross-invoice view
+;;                                              (judgement-heavy)
+;;    11 Exception handling           Retain    agent (judgement-heavy)
+;;    12 Payment release              Redesign  script; owner gates first payments
+;;    13 Contract award               Retain    agent prepares; owner signs
+;;    14 Audit trail                  Automate  script            (V4.1)
+;;
+;;  THE CONTROL LAYERS WITH A CALIBRATED RISK CHANNEL (capability level)
+;;    spend-auth       financial      amount-triggered under BOTH regimes  structured
+;;    sanctions        legal          origin-triggered under HCOT          structured
+;;    three-way-match  fraud          origin-triggered under HCOT          structured
+;;    exception        novel cases    origin-triggered under HCOT          judgement
+;;                                    (only reached when a case is novel)
+;;    schemes          across invoices  match owner's view under HCOT      judgement
+;; =====================================================================
+
+breed [requesters requester]
+breed [executors executor]
+breed [controllers controller]
+breed [vendors vendor]
+breed [txs tx]                    ;; created only in visual mode
+
+vendors-own [ adversarial? ]
+txs-own     [ t-amount t-outcome ]
+
+globals [
+  ;; ---- GOVERNANCE -------------------------------------------------
+  governance              ;; "DoA" or "HCOT"
+  retain-mode             ;; "own" (RRAR as written) or "execute" (naive)
+  redesign-composites?    ;; true = three-way match is split (RRAR Redesign)
+  origin-sanctions?       ;; HCOT origin trigger on each layer; switched
+  origin-match?           ;;   off one at a time in exp5 to find which
+  origin-exception?       ;;   layers the limit binds on
+  auto-approval-floor
+  ;; ---- AGENTS AND HUMANS ------------------------------------------
+  capability              ;; V4.1: STRUCTURED checks; detection, IDENTICAL
+                          ;;   for agents and humans (capability parity)
+  capability-judgement    ;; V4.1: JUDGEMENT-HEAVY checks (novel cases,
+                          ;;   schemes across invoices); also parity
+  review-independence     ;; 0 = a human reviewing agent output adds no
+                          ;;     independent detection (automation bias)
+                          ;; 1 = a human review is a full second check
+  false-alarm-rate        ;; agent flags a clean check, per check
+  audit-rate              ;; owners sample unflagged items, per transaction
+  ;; ---- ENVIRONMENT ------------------------------------------------
+  legitimate-split-rate   ;; requesters splitting purchases near the floor
+  bad-actor-share         ;; share of vendors running splitting schemes
+  scheme-rate             ;; chance per tick an adversarial vendor strikes
+  transactions-per-requester
+  run-length
+  tier-1
+  p-legal p-fraud p-finance p-novel
+  legal-base              ;; OFAC, per apparent violation
+  fraud-severity          ;; ACFE 2024 median occupational fraud loss
+  mu sigma                ;; lognormal spend distribution
+  split-detect-unowned    ;; chance discovery of a scheme nobody owns
+  risk-mode               ;; v3.1, exp8f: "none" (v3), "severity" or "incidence"
+  risk-slope              ;; v3.1, exp8f: 0 = risk independent of amount (A1)
+  ;; ---- EXPERIMENT CONTROL -----------------------------------------
+  n-reps base-seed visual?
+  sweep-draws sweep-reps sweep-seed sweep-cap-check?   ;; v3.2, Experiment 9 only
+  ;; ---- STATE OF ONE RUN -------------------------------------------
+  econ-loss acct-loss invis-loss
+  loss-legal loss-fraud loss-finance loss-novel loss-scheme
+  un-legal un-fraud un-finance un-novel un-scheme
+  n-tx n-tx-touched n-touches n-problems n-failures
+  n-schemes n-schemes-missed
+  ;; ---- FULL-PROCESS ACCOUNTING, 14 LAYERS (v3) ---------------------
+  l-steps l-human l-acct l-owned          ;; this run
+  avg-l-steps avg-l-human avg-l-acct avg-l-owned   ;; last batch, averaged
+  ;; ---- RESULT OF THE LAST REPLICATED BATCH ------------------------
+  last-avg
+]
+
+;; =====================================================================
+;;  PARAMETERS
+;; =====================================================================
+
+to set-defaults
+  set governance             "DoA"
+  set retain-mode            "own"
+  set redesign-composites?   true
+  set origin-sanctions?      true
+  set origin-match?          true
+  set origin-exception?      true
+  set auto-approval-floor    2500
+
+  set capability             0.95     ;; structured (Rezaei et al. 2026: 0.93-0.97)
+  set capability-judgement   0.80     ;; V4.1: judgement-heavy (Rezaei et al.: 0.75-0.83)
+  set review-independence    0
+  set false-alarm-rate       0.02
+  set audit-rate             0.02
+
+  set legitimate-split-rate  0.11     ;; V4.1 (was 0.25): Palguta & Pertold 2017; Tas 2023
+  set bad-actor-share        0.02
+  set scheme-rate            0.05
+  set transactions-per-requester 5
+  set run-length             100
+  set tier-1                 25000
+  set p-legal   0.015
+  set p-fraud   0.030
+  set p-finance 0.080
+  set p-novel   0.050
+  set legal-base             42800
+  set fraud-severity         145000
+  set mu 8.0
+  set sigma 1.3
+  set split-detect-unowned   0.02
+  set risk-mode              "none"   ;; v3.1: v3 behaviour
+  set risk-slope             0
+
+  set visual? false
+  ;; kept if you changed them yourself, e.g.  set n-reps 10
+  if n-reps = 0    [ set n-reps 30 ]
+  if base-seed = 0 [ set base-seed 4242 ]
+end
+
+;; The four configurations the experiments compare.
+to use-config [ cfg ]
+  set-defaults
+  if cfg = "Human" [                   ;; pre-agentic: people execute every layer
+    set governance "Human" ]
+  if cfg = "DoA" [
+    set governance "DoA" ]
+  if cfg = "HCOT-execute" [            ;; naive RRAR: Retain = a human does the check
+    set governance "HCOT"  set retain-mode "execute"  set redesign-composites? false ]
+  if cfg = "HCOT-execute+redesign" [   ;; Redesign applied, Retain still = execution
+    set governance "HCOT"  set retain-mode "execute"  set redesign-composites? true ]
+  if cfg = "HCOT-RRAR" [               ;; RRAR as written: Retain = ownership
+    set governance "HCOT"  set retain-mode "own"      set redesign-composites? true ]
+end
+
+;; =====================================================================
+;;  SETUP AND GO  (for the GUI, if you add buttons)
+;; =====================================================================
+
+to setup
+  clear-all
+  set-defaults
+  set visual? true
+  reset-run base-seed
+end
+
+to go
+  if ticks >= run-length [ stop ]
+  go-tick
+end
+
+to reset-run [ seed ]
+  clear-turtles
+  clear-patches
+  random-seed seed
+  set econ-loss 0  set acct-loss 0  set invis-loss 0
+  set loss-legal 0 set loss-fraud 0 set loss-finance 0 set loss-novel 0 set loss-scheme 0
+  set un-legal 0   set un-fraud 0   set un-finance 0   set un-novel 0   set un-scheme 0
+  set n-tx 0  set n-tx-touched 0  set n-touches 0  set n-problems 0  set n-failures 0
+  set n-schemes 0  set n-schemes-missed 0
+  create-requesters  20 [ hide-turtle ]
+  create-executors    4 [ hide-turtle ]
+  create-controllers  4 [ hide-turtle ]
+  create-vendors     40 [ hide-turtle  set adversarial? false ]
+  ;; Deterministic: the first k vendors are adversarial. Choosing them with
+  ;; n-of would consume random numbers only when k > 0 and shift every
+  ;; later purchase, breaking the pairing across bad-actor-share values.
+  let n-adv round (bad-actor-share * count vendors)
+  let first-v min [ who ] of vendors
+  ask vendors [ set adversarial? ((who - first-v) < n-adv) ]
+  set l-steps n-values 14 [ 0 ]
+  set l-human n-values 14 [ 0 ]
+  set l-acct  n-values 14 [ 0 ]
+  set l-owned n-values 14 [ 0 ]
+  onboard-vendors
+  if visual? [ draw-floor-line ]
+  reset-ticks
+end
+
+;; Layer 5 (supplier admission) and the first payment to each supplier
+;; (layer 12) happen once per supplier, not once per purchase. Every one of
+;; the 40 suppliers is assumed to be admitted and paid for the first time
+;; within a run. No random numbers are used here.
+to onboard-vendors
+  let human? (governance = "Human")
+  let hcot?  (governance = "HCOT")
+  let ht5 0
+  if human? or hcot? [ set ht5 1 ]
+  repeat count vendors [
+    note-layer 5 1 ht5 1 (human? or hcot?)   ;; admission: a named owner, or nobody
+    if hcot? [ note-layer 12 0 1 0 false ]    ;; release gate on a first payment
+  ]
+end
+
+;; Add to the counters of one layer (1-14).
+;; n-steps = steps executed, n-touch = human touches, n-dec = decisions
+;; someone must answer for, is-owned? = whether they have a named owner.
+to note-layer [ i n-steps n-touch n-dec is-owned? ]
+  set l-steps replace-item (i - 1) l-steps ((item (i - 1) l-steps) + n-steps)
+  set l-human replace-item (i - 1) l-human ((item (i - 1) l-human) + n-touch)
+  set l-acct  replace-item (i - 1) l-acct  ((item (i - 1) l-acct)  + n-dec)
+  if is-owned? [ set l-owned replace-item (i - 1) l-owned ((item (i - 1) l-owned) + n-dec) ]
+end
+
+to go-tick
+  ask requesters [ repeat transactions-per-requester [ process-transaction ] ]
+  run-schemes
+  tick
+end
+
+;; =====================================================================
+;;  ONE PURCHASE, THROUGH EVERY LAYER  (requester procedure)
+;; =====================================================================
+
+to process-transaction
+  ;; ---- 0. Every random number is drawn here, in a fixed order, -------
+  ;;         whatever the regime. Same seed => same purchases.
+  let amt      exp (random-normal mu sigma)
+  let u-split  random-float 1
+  let u-prob   random-float 1
+  let u-detect random-float 1
+  let u-second random-float 1
+  let u-fa-s   random-float 1
+  let u-fa-m   random-float 1
+  let u-audit  random-float 1
+
+  ;; ---- RULE 1  REQUESTER: split a purchase to duck the floor ---------
+  ;; Ordinary friction avoidance, not fraud (Palguta & Pertold 2017;
+  ;; Tas 2023). The threshold rule sees only the split amount.
+  let seen-amt amt
+  if amt >= auto-approval-floor and amt < tier-1 and u-split < legitimate-split-rate [
+    let parts max list 2 (ceiling (amt / (0.8 * auto-approval-floor)))
+    set seen-amt amt / parts
+  ]
+  let above? (seen-amt >= auto-approval-floor)
+
+  ;; ---- The latent problem, if any, and the layer it sits in ---------
+  ;; Latent: NO governance rule below is allowed to look at it.
+  ;; v3.1 (exp8f, incidence mode): legal and fraud become more likely on
+  ;; larger purchases; the average over all purchases stays the same.
+  let k-inc 1
+  if risk-mode = "incidence" [ set k-inc size-factor amt ]
+  let c1 p-legal * k-inc
+  let c2 c1 + p-fraud * k-inc
+  let c3 c2 + p-finance
+  let c4 c3 + p-novel
+  let prob "none"
+  if u-prob < c4 [ set prob "novel" ]
+  if u-prob < c3 [ set prob "finance" ]
+  if u-prob < c2 [ set prob "fraud" ]
+  if u-prob < c1 [ set prob "legal" ]
+
+  ;; ---- RULE 2  GOVERNANCE: who OWNS each layer for this purchase ----
+  ;; The two regimes differ here and nowhere else.
+  ;; DoA : a human owns everything about a purchase above the floor,
+  ;;       and nothing about a purchase below it.
+  ;; HCOT: spend-auth exactly as DoA (the retained amount arm);
+  ;;       origin-triggered layers have a named owner at every amount.
+  ;; Human (v3): people execute every layer, so whoever executes a layer is
+  ;; answerable for it at every amount -- accountability as a byproduct.
+  let human? (governance = "Human")
+  let org-s ((governance = "HCOT") and origin-sanctions?) or human?
+  let org-m ((governance = "HCOT") and origin-match?) or human?
+  let org-e ((governance = "HCOT") and origin-exception?) or human?
+  let own-spend above? or human?
+  let own-sanc  above? or org-s
+  let own-match above? or org-m
+  let own-exc   above? or org-e
+
+  ;; ---- RULE 3  EXECUTOR: the agent performs every check -------------
+  ;; Capability is shared: an agent and a human detect equally well.
+  ;; V4.1: the level depends on the category of the check. Detecting a
+  ;; novel case is judgement-heavy; legal, fraud and financial checks are
+  ;; structured. Same random number as V4, so purchases stay paired.
+  let cap-p capability
+  if prob = "novel" [ set cap-p capability-judgement ]
+  let detected?  (prob != "none") and (u-detect < cap-p)
+  let flag-s     ((prob = "legal") and detected?) or (u-fa-s < false-alarm-rate)
+  let flag-m     ((prob = "fraud") and detected?) or (u-fa-m < false-alarm-rate)
+  let escalated? (prob = "novel") and detected?
+  let audit?     (u-audit < audit-rate)
+
+  ;; ---- RULE 4  CONTROLLERS: which human touches this purchase -------
+  ;; Owning a layer is NOT the same as reviewing every item in it.
+  ;; In the Human world people execute the checks themselves, which is the
+  ;; same as Retain read as execution with nothing redesigned.
+  let exec? (retain-mode = "execute") or human?
+  let red?  redesign-composites? and (not human?)
+  let touches 0
+  if above? [ set touches touches + 1 ]                 ;; approval, both regimes
+  if org-s [
+    ifelse exec?
+      [ set touches touches + 1 ]                       ;; human screens every purchase
+      [ if flag-s or audit? [ set touches touches + 1 ] ] ;; owner handles hits + sample
+  ]
+  if org-m [
+    ifelse exec? and (not red?)
+      [ set touches touches + 1 ]                       ;; human matches every invoice
+      [ if flag-m or audit? [ set touches touches + 1 ] ] ;; agent matches, owner gets mismatches
+  ]
+  if org-e and escalated? [ set touches touches + 1 ]   ;; exceptions always go to the owner
+
+  ;; Did a human independently inspect the layer where the problem is?
+  ;; (Only matters when review-independence > 0. In the Human world the
+  ;; executor IS the check, so there is no independent second look.)
+  let inspected? above?
+  if prob = "legal" and org-s [
+    if exec? or flag-s or audit? [ set inspected? true ] ]
+  if prob = "fraud" and org-m [
+    if (exec? and (not red?)) or flag-m or audit? [ set inspected? true ] ]
+  if prob = "novel" and org-e and escalated? [ set inspected? true ]
+  let rescued? (not detected?) and inspected? and (not human?)
+               and (u-second < review-independence * cap-p)
+
+  ;; ---- Bookkeeping ---------------------------------------------------
+  set n-tx n-tx + 1
+  set n-touches n-touches + touches
+  if touches > 0 [ set n-tx-touched n-tx-touched + 1 ]
+
+  let outcome "none"
+  if prob != "none" [
+    set n-problems n-problems + 1
+    set outcome "caught"
+    if (not detected?) and (not rescued?) [
+      set n-failures n-failures + 1
+      let sev amt
+      if prob = "legal" [ set sev legal-base ]
+      if prob = "fraud" [ set sev fraud-severity ]
+      ;; v3.1 (exp8f, severity mode): a missed legal or fraud problem costs
+      ;; more on a larger purchase; the average loss stays the same.
+      if risk-mode = "severity" and (prob = "legal" or prob = "fraud") [
+        set sev sev * size-factor amt ]
+      let owned? own-spend
+      if prob = "legal" [ set owned? own-sanc ]
+      if prob = "fraud" [ set owned? own-match ]
+      if prob = "novel" [ set owned? own-exc ]
+      record-failure prob sev owned? above?
+      ifelse owned? [ set outcome "owned-fail" ] [ set outcome "unowned-fail" ]
+    ]
+  ]
+
+  ;; ---- v3: account for this purchase in all 14 layers (no random draws)
+  account-layers above? prob escalated? flag-s flag-m audit? amt org-s org-m org-e
+
+  if visual? [
+    hatch-txs 1 [
+      set t-amount amt
+      set t-outcome outcome
+      show-turtle
+      set shape "circle"
+      setxy (x-of-amount amt) (min-pycor + random-float (world-height - 1))
+      recolour
+    ]
+  ]
+end
+
+;; =====================================================================
+;;  v3: THE FULL PROCESS, LAYER BY LAYER  (no random numbers used)
+;;  For each of the 14 layers: is a step executed, does a human touch it,
+;;  does it contain a decision someone must answer for, and is that
+;;  decision owned by a named human?
+;;    Human : people execute everything; the executor answers for it.
+;;    DoA   : agents execute every existing layer (nothing removed or
+;;            redesigned); a human owns a purchase only above the floor.
+;;    HCOT  : the RRAR dispositions of the worked example.
+;; =====================================================================
+
+to account-layers [ above? prob escalated? flag-s flag-m audit? amt org-s org-m org-e ]
+  let human?    (governance = "Human")
+  let hcot?     (governance = "HCOT")
+  let exec-ret? hcot? and (retain-mode = "execute")
+  let exec-all? exec-ret? and (not redesign-composites?)
+  let contract? (amt >= tier-1)
+  let h 0
+  if human? [ set h 1 ]
+
+  ;; 1  Requisition creation -- AUTOMATE: the step stays, the executor changes
+  note-layer 1 1 h 0 false
+
+  ;; 2  Budget availability check -- AUTOMATE (script), V4.1: the step
+  ;;    stays and a deterministic script runs it (V4: Remove)
+  ;; 3  Approval routing / queueing -- REMOVE: nothing left to route
+  let st-removed 1
+  if hcot? [ set st-removed 0 ]
+  note-layer 2 1 h 0 false
+  note-layer 3 st-removed h 0 false
+
+  ;; 4  Supplier selection -- REDESIGN: the owner holds the supplier panel,
+  ;;    the agent selects inside it; no per-purchase touch
+  let ht4 h
+  if exec-all? [ set ht4 1 ]
+  note-layer 4 1 ht4 1 (human? or hcot? or above?)
+
+  ;; 6  Sanctions screening -- RETAIN (origin)
+  let ht6 h
+  if hcot? and org-s [
+    ifelse exec-ret? [ set ht6 1 ] [ if flag-s or audit? [ set ht6 1 ] ] ]
+  note-layer 6 1 ht6 1 (above? or org-s)
+
+  ;; 7  Spend authorisation -- RETAIN (amount): the DoA arm, unchanged.
+  ;;    A commitment of funds is made on every purchase; only above the
+  ;;    floor is there an approval step.
+  let st7 0
+  if above? [ set st7 1 ]
+  note-layer 7 st7 st7 1 (above? or human?)
+
+  ;; 8  Purchase-order issuance -- AUTOMATE
+  ;; 9  Goods receipt -- AUTOMATE
+  note-layer 8 1 h 0 false
+  note-layer 9 1 h 0 false
+
+  ;; 10 Three-way match -- REDESIGN: agent matches, owner takes mismatches
+  let ht10 h
+  if hcot? and org-m [
+    ifelse exec-all? [ set ht10 1 ] [ if flag-m or audit? [ set ht10 1 ] ] ]
+  note-layer 10 1 ht10 1 (above? or org-m)
+
+  ;; 11 Exception handling -- RETAIN (origin): only when a case is novel
+  if prob = "novel" [
+    let st11 0
+    if escalated? [ set st11 1 ]
+    let ht11 0
+    if escalated? and (human? or (hcot? and org-e)) [ set ht11 1 ]
+    note-layer 11 st11 ht11 1 (above? or org-e)
+  ]
+
+  ;; 12 Payment release -- REDESIGN: agent releases; the owner gates first
+  ;;    payments to a supplier (counted in onboard-vendors)
+  let ht12 h
+  if exec-all? [ set ht12 1 ]
+  note-layer 12 1 ht12 1 (human? or hcot? or above?)
+
+  ;; 13 Contract award -- RETAIN: a named owner signs each award
+  if contract? [
+    let ht13 h
+    if hcot? [ set ht13 1 ]
+    note-layer 13 1 ht13 1 (human? or hcot? or above?)
+  ]
+
+  ;; 14 Audit trail -- AUTOMATE (script), V4.1: a script writes the log
+  ;;    on every purchase (V4: Remove as a step, kept as a property)
+  note-layer 14 1 h 0 false
+end
+
+to record-failure [ kind sev owned? above? ]
+  set econ-loss econ-loss + sev
+  if kind = "legal"   [ set loss-legal   loss-legal   + sev ]
+  if kind = "fraud"   [ set loss-fraud   loss-fraud   + sev ]
+  if kind = "finance" [ set loss-finance loss-finance + sev ]
+  if kind = "novel"   [ set loss-novel   loss-novel   + sev ]
+  if not owned? [
+    set acct-loss acct-loss + sev
+    if kind = "legal"   [ set un-legal   un-legal   + sev ]
+    if kind = "fraud"   [ set un-fraud   un-fraud   + sev ]
+    if kind = "finance" [ set un-finance un-finance + sev ]
+    if kind = "novel"   [ set un-novel   un-novel   + sev ]
+    if not above? [ set invis-loss invis-loss + sev ]
+  ]
+end
+
+;; =====================================================================
+;;  RULE 5  ADVERSARIAL VENDORS: schemes visible only in aggregate
+;;  Every invoice is individually compliant and below the floor. Only a
+;;  party holding a view ACROSS invoices can see the pattern. Under DoA
+;;  nobody owns the three-way-match layer, so nobody holds that view.
+;;  This is a difference in SCOPE, not in human-versus-machine skill:
+;;  an agent granted the same scope detects at the same capability.
+;;  V4.1: recognising a scheme is judgement-heavy (capability-judgement).
+;; =====================================================================
+
+to run-schemes
+  ;; Every vendor draws its three numbers every tick, adversarial or not,
+  ;; so changing bad-actor-share does not shift the purchase stream and
+  ;; comparisons across settings stay paired.
+  ask vendors [
+    let u-start random-float 1
+    let total   60000 + random-float 190000
+    let u-catch random-float 1
+    if adversarial? and (u-start < scheme-rate) [
+      set n-schemes n-schemes + 1
+      let parts ceiling (total / (0.8 * auto-approval-floor))
+      let aggregate-owned? ((governance = "HCOT") and origin-match?) or (governance = "Human")
+      let p-catch split-detect-unowned
+      if aggregate-owned? [ set p-catch capability-judgement * (min list 1 (0.2 + 0.05 * parts)) ]
+      ifelse u-catch < p-catch [
+        if aggregate-owned? [ set n-touches n-touches + 1 ]   ;; owner investigates
+      ] [
+        set n-schemes-missed n-schemes-missed + 1
+        set econ-loss   econ-loss   + total
+        set loss-scheme loss-scheme + total
+        if not aggregate-owned? [
+          set acct-loss  acct-loss  + total
+          set un-scheme  un-scheme  + total
+          set invis-loss invis-loss + total
+        ]
+      ]
+    ]
+  ]
+end
+
+;; =====================================================================
+;;  MEASURES
+;; =====================================================================
+
+to-report unowned-share      ;; % of all loss with no human owner
+  if econ-loss = 0 [ report 0 ]
+  report 100 * acct-loss / econ-loss
+end
+
+to-report review-burden      ;; % of ALL purchases a human touched
+  if n-tx = 0 [ report 0 ]
+  report 100 * n-tx-touched / n-tx
+end
+
+to-report touches-per-100    ;; human workload per 100 purchases
+  if n-tx = 0 [ report 0 ]
+  report 100 * n-touches / n-tx
+end
+
+to-report invisible-share    ;; % of unowned loss sitting beneath the floor
+  if acct-loss = 0 [ report 0 ]
+  report 100 * invis-loss / acct-loss
+end
+
+;; Everything a batch averages, in a fixed order.
+to-report metric-names
+  report [ "econ" "acct" "invis" "un-pertx" "un-scheme" "loss-pertx" "loss-scheme"
+           "un-legal" "un-fraud" "un-finance" "un-novel" "burden" "touches" ]
+end
+
+to-report metrics
+  report (list econ-loss acct-loss invis-loss
+               (un-legal + un-fraud + un-finance + un-novel) un-scheme
+               (loss-legal + loss-fraud + loss-finance + loss-novel) loss-scheme
+               un-legal un-fraud un-finance un-novel
+               review-burden touches-per-100)
+end
+
+;; Run n-reps replications of the CURRENT settings and average them.
+to run-batch
+  let acc n-values (length metric-names) [ 0 ]
+  let a-st n-values 14 [ 0 ]
+  let a-hu n-values 14 [ 0 ]
+  let a-ac n-values 14 [ 0 ]
+  let a-ow n-values 14 [ 0 ]
+  foreach (range n-reps) [ i ->
+    reset-run (base-seed + i)
+    repeat run-length [ go-tick ]
+    set acc (map + acc metrics)
+    set a-st (map + a-st l-steps)
+    set a-hu (map + a-hu l-human)
+    set a-ac (map + a-ac l-acct)
+    set a-ow (map + a-ow l-owned)
+  ]
+  set last-avg map [ v -> v / n-reps ] acc
+  set avg-l-steps map [ v -> v / n-reps ] a-st
+  set avg-l-human map [ v -> v / n-reps ] a-hu
+  set avg-l-acct  map [ v -> v / n-reps ] a-ac
+  set avg-l-owned map [ v -> v / n-reps ] a-ow
+end
+
+to-report avg [ name ]
+  report item (position name metric-names) last-avg
+end
+
+to-report avg-share          ;; ratio of averages, not average of ratios
+  if (avg "econ") = 0 [ report 0 ]
+  report 100 * (avg "acct") / (avg "econ")
+end
+
+to-report avg-beneath
+  if (avg "acct") = 0 [ report 0 ]
+  report 100 * (avg "invis") / (avg "acct")
+end
+
+to-report avg-pertx-share    ;; unowned share of the per-transaction channel only
+  if (avg "loss-pertx") = 0 [ report 0 ]
+  report 100 * (avg "un-pertx") / (avg "loss-pertx")
+end
+
+;; ---- printing helpers ----
+to-report money [ x ]
+  report (word "$" (precision (x / 1000000) 2) "M")
+end
+
+to-report pct [ x ]
+  report (word (precision x 1) "%")
+end
+
+to-report pad [ s w ]
+  let str (word s)
+  while [ length str < w ] [ set str (word str " ") ]
+  report str
+end
+
+to banner [ title-text ]
+  print ""
+  print "======================================================================"
+  print title-text
+  print (word "replications per row: " n-reps "   (paired seeds from " base-seed ")")
+  print "======================================================================"
+end
+
+;; =====================================================================
+;;  EXPERIMENT 1  --  Regimes, and what "Retain" means
+;;  Answers: Result 1 (no efficiency claim); SQ3(a) coverage; and the
+;;  review-burden objection (does retaining layers defeat automation?).
+;; =====================================================================
+
+to exp1-regimes
+  banner "EXP 1  Regimes, and what Retain means   [Result 1 | SQ3a | review burden]"
+  print (word (pad "configuration" 24) (pad "per-tx loss" 13) (pad "scheme loss" 13)
+              (pad "unowned" 11) (pad "unowned%" 10) (pad "% touched" 11) "touches/100")
+  foreach [ "DoA" "HCOT-execute" "HCOT-execute+redesign" "HCOT-RRAR" ] [ cfg ->
+    use-config cfg
+    run-batch
+    print (word (pad cfg 24) (pad (money (avg "loss-pertx")) 13) (pad (money (avg "loss-scheme")) 13)
+                (pad (money (avg "acct")) 11) (pad (pct avg-share) 10)
+                (pad (pct (avg "burden")) 11) (precision (avg "touches") 1))
+  ]
+  print "Read: per-tx loss is identical in every row -- under parity, routing"
+  print "work to a human buys no detection. Scheme loss differs only because an"
+  print "owned match layer holds an aggregate view (scope, not skill). Unowned"
+  print "exposure depends on the regime; human workload on what Retain means."
+end
+
+;; =====================================================================
+;;  EXPERIMENT 2  --  Capability sweep under parity
+;;  Answers: Result 2 (headline); RQ; SQ2; SQ3(b) capability invariance.
+;; =====================================================================
+
+;; V4.1: move both capability levels together; the judgement-heavy level
+;; stays 0.15 below the structured one (the gap in Rezaei et al. 2026).
+to set-cap [ c ]
+  set capability c
+  set capability-judgement max list 0 (c - 0.15)
+end
+
+to exp2-capability
+  banner "EXP 2  Capability sweep under parity   [Result 2 | RQ | SQ2 | SQ3b]"
+  print "capability = structured level; judgement-heavy level = structured - 0.15 (V4.1)"
+  print "DoA"
+  print (word (pad "capability" 12) (pad "total loss" 12) (pad "unowned" 11) (pad "unowned%" 10)
+              (pad "per-tx unowned" 16) (pad "scheme unowned" 16) "per-tx unowned%")
+  foreach [ 0.80 0.85 0.90 0.95 0.975 0.99 ] [ cap ->
+    use-config "DoA"
+    set-cap cap
+    run-batch
+    print (word (pad cap 12) (pad (money (avg "econ")) 12) (pad (money (avg "acct")) 11)
+                (pad (pct avg-share) 10) (pad (money (avg "un-pertx")) 16)
+                (pad (money (avg "un-scheme")) 16) (pct avg-pertx-share))
+  ]
+  print ""
+  print "HCOT-RRAR"
+  print (word (pad "capability" 12) (pad "total loss" 12) (pad "unowned" 11) (pad "unowned%" 10)
+              (pad "% touched" 11) "touches/100")
+  foreach [ 0.80 0.85 0.90 0.95 0.975 0.99 ] [ cap ->
+    use-config "HCOT-RRAR"
+    set-cap cap
+    run-batch
+    print (word (pad cap 12) (pad (money (avg "econ")) 12) (pad (money (avg "acct")) 11)
+                (pad (pct avg-share) 10) (pad (pct (avg "burden")) 11)
+                (precision (avg "touches") 1))
+  ]
+  print "Read the last DoA column: the per-transaction unowned share falls as"
+  print "capability rises, because structured misses (legal, fraud; mostly"
+  print "unowned) shrink faster than judgement misses (novel cases; mostly owned)."
+  print "The scheme channel does not move at all, so the TOTAL unowned share"
+  print "still rises. Total failures fall throughout."
+end
+
+;; =====================================================================
+;;  EXPERIMENT 3  --  Can the floor be tuned? (SQ4)
+;; =====================================================================
+
+to exp3-floor
+  banner "EXP 3  Lowering the auto-approval floor   [Result 3 | SQ4]"
+  foreach [ "DoA" "HCOT-RRAR" ] [ cfg ->
+    print cfg
+    print (word (pad "floor" 10) (pad "unowned" 11) (pad "unowned%" 10)
+                (pad "% beneath floor" 17) (pad "% touched" 11) "touches/100")
+    foreach [ 500 1000 2500 10000 25000 ] [ fl ->
+      use-config cfg
+      set auto-approval-floor fl
+      run-batch
+      print (word (pad (word "$" fl) 10) (pad (money (avg "acct")) 11) (pad (pct avg-share) 10)
+                  (pad (pct avg-beneath) 17) (pad (pct (avg "burden")) 11)
+                  (precision (avg "touches") 1))
+    ]
+    print ""
+  ]
+  print "Read: compare what DoA must review to approach the unowned exposure"
+  print "HCOT-RRAR reaches -- at every floor."
+end
+
+;; =====================================================================
+;;  EXPERIMENT 4  --  Splitting attacks the amount arm, not the origin arm
+;; =====================================================================
+
+to exp4-splitting
+  banner "EXP 4  Legitimate splitting near the floor   [Result 4 | superset claim]"
+  print (word (pad "split rate" 12) (pad "DoA unowned" 13) (pad "HCOT financial" 16)
+              (pad "HCOT legal+fraud+novel" 24) "HCOT scheme")
+  foreach [ 0 0.11 0.25 0.60 0.90 ] [ sr ->
+    use-config "DoA"
+    set legitimate-split-rate sr
+    run-batch
+    let doa-un avg "acct"
+    use-config "HCOT-RRAR"
+    set legitimate-split-rate sr
+    run-batch
+    print (word (pad sr 12) (pad (money doa-un) 13) (pad (money (avg "un-finance")) 16)
+                (pad (money ((avg "un-legal") + (avg "un-fraud") + (avg "un-novel"))) 24)
+                (money (avg "un-scheme")))
+  ]
+  print "Read: the framework inherits the amount arm's weakness (financial"
+  print "column) and nothing else (the other two columns stay at zero)."
+end
+
+;; =====================================================================
+;;  EXPERIMENT 5  --  Which layers does the limit bind on?
+;;  Answers: SQ1; the second half of the RQ; SQ3(b) per-layer yield.
+;; =====================================================================
+
+to exp5-layers
+  banner "EXP 5  Layer by layer   [SQ1 | RQ part 2 | SQ3b]"
+  print (word (pad "configuration" 30) (pad "legal" 9) (pad "fraud" 9) (pad "finance" 9)
+              (pad "novel" 9) (pad "scheme" 9) (pad "total" 9) "touches/100")
+  use-config "DoA"
+  run-batch
+  print-layer-row "DoA"
+  use-config "HCOT-RRAR"
+  run-batch
+  let full-acct avg "acct"
+  let full-touch avg "touches"
+  print-layer-row "HCOT-RRAR, all origin triggers"
+  let tests [ [ "  without sanctions trigger" "s" ]
+              [ "  without match trigger"     "m" ]
+              [ "  without exception trigger" "e" ] ]
+  let yields []
+  foreach tests [ t ->
+    use-config "HCOT-RRAR"
+    if item 1 t = "s" [ set origin-sanctions? false ]
+    if item 1 t = "m" [ set origin-match? false ]
+    if item 1 t = "e" [ set origin-exception? false ]
+    run-batch
+    print-layer-row (item 0 t)
+    let d-acct  (avg "acct") - full-acct
+    let d-touch full-touch - (avg "touches")
+    set yields lput (list (item 0 t) d-acct d-touch) yields
+  ]
+  print ""
+  print "Marginal value of each origin trigger (exposure brought under ownership"
+  print "per additional human touch):"
+  foreach yields [ y ->
+    let touches-added (item 2 y) / 100 * purchases-per-run
+    let per-touch 0
+    if touches-added > 0 [ set per-touch (item 1 y) / touches-added ]
+    print (word (pad (item 0 y) 30) "owns " (money (item 1 y)) " more for "
+                (precision (item 2 y) 2) " touches/100  =  $"
+                (precision per-touch 0) " per touch")
+  ]
+  print "Caution: these yields are in dollars. The model values a novel case at"
+  print "its transaction amount, so it cannot see the non-financial weight that"
+  print "is the reason for retaining exception handling. Read the exception row"
+  print "as a lower bound, not as a verdict."
+end
+
+to print-layer-row [ label-text ]
+  print (word (pad label-text 30) (pad (money (avg "un-legal")) 9) (pad (money (avg "un-fraud")) 9)
+              (pad (money (avg "un-finance")) 9) (pad (money (avg "un-novel")) 9)
+              (pad (money (avg "un-scheme")) 9) (pad (money (avg "acct")) 9)
+              (precision (avg "touches") 1))
+end
+
+;; =====================================================================
+;;  EXPERIMENT 6  --  Robustness: what the results depend on
+;; =====================================================================
+
+to exp6-robustness
+  banner "EXP 6  Robustness   [boundary conditions]"
+  print "(a) If human review IS an independent second check"
+  print (word (pad "independence" 14) (pad "configuration" 24) (pad "econ loss" 11)
+              (pad "unowned" 11) "% touched")
+  foreach [ 0 0.5 1 ] [ ri ->
+    foreach [ "DoA" "HCOT-execute" "HCOT-RRAR" ] [ cfg ->
+      use-config cfg
+      set review-independence ri
+      run-batch
+      print (word (pad ri 14) (pad cfg 24) (pad (money (avg "econ")) 11)
+                  (pad (money (avg "acct")) 11) (pct (avg "burden")))
+    ]
+  ]
+  print ""
+  print "(b) HCOT-RRAR workload as the agent's false-alarm rate rises"
+  print (word (pad "false alarms" 14) (pad "% touched" 11) "touches/100")
+  foreach [ 0.01 0.02 0.05 0.10 ] [ fa ->
+    use-config "HCOT-RRAR"
+    set false-alarm-rate fa
+    run-batch
+    print (word (pad fa 14) (pad (pct (avg "burden")) 11) (precision (avg "touches") 1))
+  ]
+  print ""
+  print "(c) DoA: what the rising unowned share depends on"
+  print (word (pad "capability" 12) (pad "share, with schemes" 21)
+              (pad "per-tx share" 14) "share, no schemes")
+  foreach [ 0.80 0.95 0.99 ] [ cap ->
+    use-config "DoA"
+    set-cap cap
+    run-batch
+    let with-s avg-share
+    let pertx-s avg-pertx-share
+    use-config "DoA"
+    set-cap cap
+    set bad-actor-share 0
+    run-batch
+    print (word (pad cap 12) (pad (pct with-s) 21) (pad (pct pertx-s) 14) (pct avg-share))
+  ]
+  print "Read: without aggregate-only failures the unowned share falls as"
+  print "capability rises (structured misses shrink faster than judgement misses)."
+  print "The total share RISES only where failures need a view across transactions."
+end
+
+;; =====================================================================
+;;  EXPERIMENT 7  --  The instrument: Remove, Automate, Redesign, Retain
+;;  Runs three worlds on the same purchases:
+;;    Human      people execute every layer (pre-agentic baseline)
+;;    DoA        agents execute every existing layer; rules unchanged
+;;    HCOT-RRAR  the framework: each layer gets its RRAR disposition
+;;  Answers: what each disposition does to steps, human workload and
+;;  ownership across the full process; RQ part 2; SQ3(a).
+;; =====================================================================
+
+to exp7-rrar
+  banner "EXP 7  The full process: Remove / Automate / Redesign / Retain   [RRAR]"
+  let cfgs  [ "Human" "DoA" "HCOT-RRAR" ]
+  let names [ "Human (pre-agentic)" "DoA (agents, rules kept)" "HCOT-RRAR (framework)" ]
+  let res []
+  foreach cfgs [ cfg ->
+    use-config cfg
+    run-batch
+    set res lput (list avg-l-steps avg-l-human avg-l-acct avg-l-owned
+                       (avg "loss-pertx") (avg "loss-scheme") (avg "acct") avg-share) res
+  ]
+  let n purchases-per-run
+
+  print "(a) The three worlds, whole process (per purchase / per 100 purchases)"
+  print (word (pad "world" 27) (pad "steps/purch" 13) (pad "touches/100" 13)
+              (pad "decisions owned" 17) (pad "per-tx loss" 13) (pad "scheme loss" 13)
+              (pad "unowned" 10) "unowned%")
+  foreach (range 3) [ k ->
+    let ra item k res
+    print (word (pad (item k names) 27)
+                (pad (precision ((sum (item 0 ra)) / n) 2) 13)
+                (pad (precision (100 * (sum (item 1 ra)) / n) 1) 13)
+                (pad (owned-pct (sum (item 3 ra)) (sum (item 2 ra))) 17)
+                (pad (money (item 4 ra)) 13) (pad (money (item 5 ra)) 13)
+                (pad (money (item 6 ra)) 10) (pct (item 7 ra)))
+  ]
+  print ""
+  print "(b) By disposition: steps per purchase | human touches per 100 | decisions owned"
+  print (word (pad "disposition" 12) (pad "Human" 27) (pad "DoA" 27) "HCOT-RRAR")
+  foreach rrar-groups [ g ->
+    let line-b (pad (item 0 g) 12)
+    foreach (range 3) [ k ->
+      let rb item k res
+      let cell-b (word (precision ((grp-sum (item 0 rb) (item 1 g)) / n) 2) " | "
+                     (precision (100 * (grp-sum (item 1 rb) (item 1 g)) / n) 1) " | "
+                     (owned-pct (grp-sum (item 3 rb) (item 1 g)) (grp-sum (item 2 rb) (item 1 g))))
+      set line-b (word line-b (pad cell-b 27))
+    ]
+    print line-b
+  ]
+  print ""
+  print "(c) Layer by layer: human touches per 100 purchases / decisions owned"
+  print (word (pad "layer" 34) (pad "disposition" 12) (pad "executor" 19) (pad "Human" 16) (pad "DoA" 16) "HCOT-RRAR")
+  foreach (range 14) [ j ->
+    let line-c (word (pad (item j layer-names) 34) (pad (item j layer-dispositions) 12)
+                     (pad (item j layer-executors) 19))
+    foreach (range 3) [ k ->
+      let rc item k res
+      let cell-c (word (precision (100 * (item j (item 1 rc)) / n) 1) " / "
+                     (owned-pct (item j (item 3 rc)) (item j (item 2 rc))))
+      set line-c (word line-c (pad cell-c 16))
+    ]
+    print line-c
+  ]
+  print "Read: Remove takes steps out of the process; Automate moves them from"
+  print "people to agents with nothing to own; Redesign and Retain keep a named"
+  print "owner for every decision someone must answer for, at a fraction of the"
+  print "human work of the pre-agentic world. Under DoA, agents take the work"
+  print "and below the floor the owner goes with it."
+end
+
+to-report purchases-per-run
+  report 20 * transactions-per-requester * run-length
+end
+
+to-report rrar-groups
+  report [ [ "Remove"   [ 3 ] ]
+           [ "Automate" [ 1 2 8 9 14 ] ]
+           [ "Redesign" [ 4 5 10 12 ] ]
+           [ "Retain"   [ 6 7 11 13 ] ] ]
+end
+
+to-report layer-names
+  report [ " 1 Requisition creation" " 2 Budget availability check"
+           " 3 Approval routing" " 4 Supplier selection" " 5 Supplier admission"
+           " 6 Sanctions screening" " 7 Spend authorisation" " 8 PO issuance"
+           " 9 Goods receipt" "10 Three-way match" "11 Exception handling"
+           "12 Payment release" "13 Contract award" "14 Audit trail" ]
+end
+
+to-report layer-dispositions
+  report [ "Automate" "Automate" "Remove" "Redesign" "Redesign" "Retain" "Retain"
+           "Automate" "Automate" "Redesign" "Retain" "Redesign" "Retain" "Automate" ]
+end
+
+;; V4.1: primary executor per layer (Master V7, Table 5b).
+;; (S) = structured agent check, (J) = judgement-heavy agent check.
+to-report layer-executors
+  report [ "script->agent" "script" "--" "script->agent(J)" "script+agent"
+           "script+agent(S)" "script+agent(S)" "script" "script"
+           "script+agent(S,J)" "agent(J)" "script" "agent(J)" "script" ]
+end
+
+to-report grp-sum [ lst idxs ]
+  report sum map [ k -> item (k - 1) lst ] idxs
+end
+
+to-report owned-pct [ ow ac ]
+  if ac = 0 [ report "n/a" ]
+  report pct (100 * ow / ac)
+end
+
+;; =====================================================================
+;;  RUN EVERYTHING
+;; =====================================================================
+
+to run-all
+  reset-timer
+  no-display
+  set-defaults   ;; keeps n-reps and base-seed if you set them
+  print (word "MODEL V4.1 -- full run of exp1-exp7, " n-reps " replications per row")
+  print (word "capability: structured " capability ", judgement-heavy " capability-judgement
+              "; split rate " legitimate-split-rate)
+  exp1-regimes
+  exp2-capability
+  exp3-floor
+  exp4-splitting
+  exp5-layers
+  exp6-robustness
+  exp7-rrar
+  display
+  print ""
+  print (word "Finished in " (precision (timer / 60) 1) " minutes.")
+end
+
+to quick-test
+  set n-reps 2
+  run-all
+  set n-reps 30
+  print "Quick test complete. If you see seven tables, the model works."
+  print "Now type:  run-all"
+end
+
+;; =====================================================================
+;;  ONE VISUAL RUN
+;;  Purchases are placed by value along the x-axis (log scale, $100 to
+;;  $1M). The grey line is the auto-approval floor. Red = failure with no
+;;  human owner. Orange = failure with an owner. Green = problem caught.
+;; =====================================================================
+
+to demo
+  clear-all
+  set-defaults
+  set visual? true
+  ;; change the regime here, e.g.  use-config "HCOT-RRAR"  then demo-run
+  demo-run
+end
+
+to demo-run
+  set visual? true
+  reset-run base-seed
+  repeat run-length [ go-tick ]
+  report-run
+end
+
+to report-run
+  print "--------------------------------------------------------------"
+  print (word "regime " governance "   retain-mode " retain-mode
+              "   redesign " redesign-composites? "   floor $" auto-approval-floor
+              "   capability " capability)
+  print (word "economic loss       " (money econ-loss))
+  print (word "unowned loss        " (money acct-loss) "  (" (pct unowned-share) " of all loss)")
+  print (word "beneath the floor   " (pct invisible-share) " of unowned loss")
+  print (word "purchases touched   " (pct review-burden) " by a human")
+  print (word "human workload      " (precision touches-per-100 1) " touches per 100 purchases")
+  print (word "schemes             " n-schemes " run, " n-schemes-missed " missed")
+end
+
+to draw-floor-line
+  ask patches [ set pcolor black ]
+  let fx x-of-amount auto-approval-floor
+  ask patches with [ pxcor = round fx ] [ set pcolor grey - 2 ]
+end
+
+to-report x-of-amount [ a ]
+  let lg log (max list 100 a) 10
+  let x min-pxcor + (lg - 2) / 4 * (world-width - 1)
+  report max list min-pxcor (min list max-pxcor x)
+end
+
+to recolour ;; tx procedure
+  set size 0.8
+  if t-outcome = "none"         [ set color grey - 3  set size 0.5 ]
+  if t-outcome = "caught"       [ set color green ]
+  if t-outcome = "owned-fail"   [ set color orange ]
+  if t-outcome = "unowned-fail" [ set color red  set size 1.4 ]
+end
+;; =====================================================================
+;;  EXPERIMENT 8  --  Sensitivity of the headline numbers
+;;
+;;  STATUS: added 26 Oct 2026; run 29 Oct 2026 with 200 replications
+;;          (Result 8). It only adds procedures: exp1-exp7 reproduce
+;;          (exp1-regimes prints 62.2% / 1.9%).
+;;  Uses only helpers already in v3: use-config, run-batch, avg, avg-share,
+;;  avg-pertx-share, money, pct, pad, banner, reset-run, go-tick,
+;;  unowned-share.
+;;  8f (risk that rises with the purchase amount, relaxing A1) needed a code
+;;  change and was added in model v3.1: see exp8f-risk-and-size below.
+;; =====================================================================
+
+to exp8-all
+  set n-reps 200
+  exp8a-scheme-detection
+  exp8b-severity
+  exp8c-incidence
+  exp8d-scheme-and-audit
+  exp8e-dispersion
+end
+
+;; 8a  What does Wording B rest on?  Detection of a scheme nobody owns.
+;;     At 0.95 an unowned layer detects as well as an agent on a
+;;     structured check (V4.1: an owner detects schemes at the
+;;     judgement-heavy level).
+to exp8a-scheme-detection
+  banner "EXP 8a  Detection of an unowned scheme   [Result 2 | Wording B]"
+  print (word (pad "capability" 12) (pad "p(detect unowned)" 19) (pad "scheme unowned" 16)
+              (pad "total unowned%" 16) "per-tx unowned%")
+  foreach [ 0.80 0.95 0.99 ] [ cap ->
+    foreach [ 0.02 0.05 0.10 0.25 0.50 0.95 ] [ d ->
+      use-config "DoA"
+      set-cap cap
+      set split-detect-unowned d
+      run-batch
+      print (word (pad cap 12) (pad d 19) (pad (money (avg "un-scheme")) 16)
+                  (pad (pct avg-share) 16) (pct avg-pertx-share))
+    ]
+  ]
+  print "Read: if the total unowned% stops rising with capability once"
+  print "p(detect unowned) is large, Wording B is a statement about who is"
+  print "given the cross-invoice view, not an independent result."
+end
+
+;; 8b  Severities: legal x0.5, 1, 2 ; fraud x0.25, 0.5, 1, 2
+to exp8b-severity
+  banner "EXP 8b  Severity multipliers   [Result 5 | calibration]"
+  print (word (pad "config" 12) (pad "legal x" 9) (pad "fraud x" 9) (pad "unowned" 11) "unowned%")
+  foreach [ "DoA" "HCOT-RRAR" ] [ cfg ->
+    foreach [ 0.5 1 2 ] [ lm ->
+      foreach [ 0.25 0.5 1 2 ] [ fm ->
+        use-config cfg
+        set legal-base (42800 * lm)
+        set fraud-severity (145000 * fm)
+        run-batch
+        print (word (pad cfg 12) (pad lm 9) (pad fm 9) (pad (money (avg "acct")) 11) (pct avg-share))
+      ]
+    ]
+  ]
+end
+
+;; 8c  Incidence of problems, all four scaled together
+to exp8c-incidence
+  banner "EXP 8c  Problem incidence scaled   [A11 | calibration]"
+  print (word (pad "config" 12) (pad "scale" 8) (pad "unowned" 11) "unowned%")
+  foreach [ "DoA" "HCOT-RRAR" ] [ cfg ->
+    foreach [ 0.5 1 2 ] [ k ->
+      use-config cfg
+      set p-legal   (0.015 * k)
+      set p-fraud   (0.030 * k)
+      set p-finance (0.080 * k)
+      set p-novel   (0.050 * k)
+      run-batch
+      print (word (pad cfg 12) (pad k 8) (pad (money (avg "acct")) 11) (pct avg-share))
+    ]
+  ]
+end
+
+;; 8d  Scheme start rate, adversarial share, owner audit rate (DoA)
+to exp8d-scheme-and-audit
+  banner "EXP 8d  Scheme rate, bad-actor share, audit rate   [environment]"
+  print (word (pad "scheme-rate" 13) (pad "bad-actor" 11) (pad "audit" 8) (pad "scheme unowned" 16) "total unowned%")
+  foreach [ 0.01 0.05 0.10 ] [ sr ->
+    foreach [ 0.02 0.05 0.10 ] [ ba ->
+      foreach [ 0 0.02 0.10 ] [ ar ->
+        use-config "DoA"
+        set scheme-rate sr
+        set bad-actor-share ba
+        set audit-rate ar
+        run-batch
+        print (word (pad sr 13) (pad ba 11) (pad ar 8) (pad (money (avg "un-scheme")) 16) (pct avg-share))
+      ]
+    ]
+  ]
+end
+
+;; 8e  Dispersion of the headline: per-replication unowned share (%)
+to-report batch-shares
+  let out []
+  foreach (range n-reps) [ i ->
+    reset-run (base-seed + i)
+    repeat run-length [ go-tick ]
+    set out lput unowned-share out
+  ]
+  report out
+end
+
+to-report pctile [ xs q ]          ;; q between 0 and 1
+  let s sort xs
+  let n length s
+  report item (min list (n - 1) (floor (q * n))) s
+end
+
+to exp8e-dispersion
+  banner "EXP 8e  Dispersion of the unowned share over replications   [all tables]"
+  print (word (pad "config" 12) (pad "mean%" 9) (pad "sd" 8) (pad "p2.5" 9) "p97.5")
+  foreach [ "DoA" "HCOT-RRAR" ] [ cfg ->
+    use-config cfg
+    let xs batch-shares
+    print (word (pad cfg 12) (pad (precision (mean xs) 1) 9) (pad (precision (standard-deviation xs) 2) 8)
+                (pad (precision (pctile xs 0.025) 1) 9) (precision (pctile xs 0.975) 1))
+  ]
+end
+
+;; =====================================================================
+;;  EXPERIMENT 8f  --  Risk that grows with the purchase amount   (v3.1)
+;;  Relaxes assumption A1. Two versions, each at slope 0, 0.25, 0.5, 1:
+;;    severity  : a missed legal/fraud problem costs more on a larger purchase
+;;    incidence : legal/fraud problems are more likely on a larger purchase
+;;  size-factor = (amount / median)^slope, divided by its mean over the
+;;  lognormal spend distribution, exp(slope^2 sigma^2 / 2), so that the
+;;  AVERAGE severity or incidence stays as in v3: only its distribution over
+;;  small and large purchases changes. Uses the true amount, not the split
+;;  amount governance sees. Capped at 19 so incidences stay below 1 (binds
+;;  only above about $134,000 at slope 1, about 0.2% of purchases).
+;;  No extra random numbers: pairing across rows and worlds is kept.
+;; =====================================================================
+
+to-report size-factor [ a ]
+  if risk-slope = 0 [ report 1 ]
+  let f ((a / (exp mu)) ^ risk-slope) / exp ((risk-slope ^ 2) * (sigma ^ 2) / 2)
+  report min list f 19
+end
+
+;; Check first: with risk-mode "none", v3.1 must reproduce v3.
+to v31-check
+  set n-reps 200
+  use-config "DoA"        v4-settings  run-batch
+  print (word "DoA        unowned% " (pct avg-share) "   (v3: 62.2%)")
+  use-config "HCOT-RRAR"  v4-settings  run-batch
+  print (word "HCOT-RRAR  unowned% " (pct avg-share) "   (v3: 1.9%)")
+end
+
+to exp8f-risk-and-size
+  set n-reps 200
+  banner "EXP 8f  Risk that grows with purchase amount   [A1 | Result 1, 3]"
+  print (word (pad "mode" 11) (pad "slope" 7) (pad "config" 11) (pad "per-tx loss" 13)
+              (pad "unowned" 10) (pad "unowned%" 10) (pad "per-tx unowned%" 17)
+              (pad "beneath floor" 15) "% touched")
+  foreach [ "severity" "incidence" ] [ m ->
+    foreach [ 0 0.25 0.5 1 ] [ b ->
+      foreach [ "DoA" "HCOT-RRAR" ] [ cfg ->
+        use-config cfg
+        set risk-mode m
+        set risk-slope b
+        run-batch
+        print (word (pad m 11) (pad b 7) (pad cfg 11) (pad (money (avg "loss-pertx")) 13)
+                    (pad (money (avg "acct")) 10) (pad (pct avg-share) 10)
+                    (pad (pct avg-pertx-share) 17) (pad (pct avg-beneath) 15)
+                    (pct (avg "burden")))
+      ]
+    ]
+  ]
+  print "Read: slope 0 is the V4.1 default. If DoA's unowned% stays far above"
+  print "HCOT-RRAR's as the slope rises, the gap does not rest on assumption A1."
+  print "Per-tx loss should stay near its slope-0 value in the severity rows."
+end
+
+;; =====================================================================
+;;  MODEL v3.2  (4 Nov 2026)  --  EXPERIMENT 9 AND v32-check
+;;  Adds procedures only. No rule, default or experiment of v3.1 is
+;;  changed; four globals are added (sweep-draws, sweep-reps, sweep-seed,
+;;  sweep-cap-check?) and are used by Experiment 9 alone. exp1-exp8f
+;;  therefore reproduce v3.1 exactly; v32-check confirms this.
+;;
+;;  HOW TO RUN (Command Center, after saving the model to a folder):
+;;    v32-check           -- reproduction + extreme-value checks (~1 min)
+;;    exp9-quick          -- 5 draws x 2 replications, to test (~10 s)
+;;    exp9-global-sweep   -- 200 draws x 20 replications (~30-40 min)
+;;  To change the size:  set sweep-draws 100  set sweep-reps 20
+;;  Output: printed summary + file exp9-sweep.csv next to the model.
+;; =====================================================================
+
+;; ---- Check first: v3.2 must reproduce v3.1, and the extremes must ----
+;; ---- behave as the rules imply.                                    ----
+to v32-check
+  reset-timer
+  no-display
+  let r0 n-reps
+  set n-reps 200
+  use-config "DoA"        v4-settings  run-batch
+  print (word "DoA        unowned% " (pct avg-share) "   (v3.1: 62.2%)")
+  use-config "HCOT-RRAR"  v4-settings  run-batch
+  print (word "HCOT-RRAR  unowned% " (pct avg-share) "   (v3.1: 1.9%)")
+  set n-reps 50
+  ;; capability 1: every problem is detected, so no per-purchase loss.
+  ;; Under DoA the scheme channel stays, because nobody holds the
+  ;; cross-invoice view; under HCOT-RRAR the match owner catches every scheme.
+  use-config "DoA"  set capability 1  set capability-judgement 1  run-batch
+  print (word "capability 1, DoA:       per-tx loss " (money (avg "loss-pertx"))
+              " (expected $0M); scheme loss " (money (avg "loss-scheme")) " (expected > $0M)")
+  use-config "HCOT-RRAR"  set capability 1  set capability-judgement 1  run-batch
+  print (word "capability 1, HCOT-RRAR: total loss " (money (avg "econ")) " (expected $0M)")
+  ;; floor $1 and no splitting: DoA owns every per-purchase decision, so
+  ;; only the scheme channel stays unowned. (With splitting, pieces below
+  ;; $1 would still escape the floor; the rule is behaving as written.)
+  use-config "DoA"  set auto-approval-floor 1  set legitimate-split-rate 0  run-batch
+  print (word "floor $1, no splitting, DoA: per-tx unowned " (money (avg "un-pertx"))
+              " (expected $0M); scheme unowned " (money (avg "un-scheme")))
+  set n-reps r0
+  display
+  print (word "v32-check finished in " (precision (timer / 60) 1) " minutes.")
+end
+
+;; ---- Latin hypercube design ------------------------------------------
+;; One column per input: n strata, each used once, in random order;
+;; within a stratum the value is uniform. The design is drawn from its own
+;; seed (sweep-seed) BEFORE any run, so the paired seeds of the runs
+;; (base-seed + i) are not disturbed.
+to-report lhs-column [ n lo hi ]
+  let strata shuffle range n
+  report map [ k -> lo + (k + random-float 1) * (hi - lo) / n ] strata
+end
+
+;; The 16 inputs, in this order (ranges as in Appendix C, Table C3):
+;;  0 capability            0.80 - 0.99
+;;  1-4 multipliers on p-legal, p-fraud, p-finance, p-novel   0.5 - 2
+;;  5 multiplier on legal-base       0.5 - 2
+;;  6 multiplier on fraud-severity   0.25 - 2
+;;  7 legitimate-split-rate          0 - 0.9
+;;  8 sigma                          0.9 - 1.7
+;;  9 mu                             7 - 9
+;; 10 scheme-rate                    0.01 - 0.10
+;; 11 split-detect-unowned           0.02 - 0.50
+;; 12 false-alarm-rate               0.01 - 0.10
+;; 13 audit-rate                     0 - 0.10
+;; 14 risk-slope (severity mode, Exp 8f)   0 - 1
+;; 15 ln(auto-approval-floor)        ln 1,000 - ln 10,000 (log-uniform floor)
+;; 16 capability-judgement (V4.1)    0.65 - 0.95  (added last, so columns
+;;                                   0-15 are drawn exactly as in V4)
+to-report lhs-design [ n ]
+  random-seed sweep-seed
+  let lows  (list 0.80 0.5 0.5 0.5 0.5 0.5 0.25 0   0.9 7 0.01 0.02 0.01 0    0 (ln 1000)  0.65)
+  let highs (list 0.99 2   2   2   2   2   2    0.9 1.7 9 0.10 0.50 0.10 0.10 1 (ln 10000) 0.95)
+  let cols (map [ [lo hi] -> lhs-column n lo hi ] lows highs)
+  report map [ i -> map [ c -> item i c ] cols ] range n
+end
+
+;; Set the model's parameters from one draw (call after use-config).
+to apply-draw [ d ]
+  set capability             item 0 d
+  set p-legal                0.015 * item 1 d
+  set p-fraud                0.030 * item 2 d
+  set p-finance              0.080 * item 3 d
+  set p-novel                0.050 * item 4 d
+  set legal-base             42800 * item 5 d
+  set fraud-severity         145000 * item 6 d
+  set legitimate-split-rate  item 7 d
+  set sigma                  item 8 d
+  set mu                     item 9 d
+  set scheme-rate            item 10 d
+  set split-detect-unowned   item 11 d
+  set false-alarm-rate       item 12 d
+  set audit-rate             item 13 d
+  set risk-mode              "severity"
+  set risk-slope             item 14 d
+  set auto-approval-floor    exp (item 15 d)
+  set capability-judgement   item 16 d          ;; V4.1
+end
+
+;; One batch for one configuration under one draw. floor-override and
+;; cap-override replace the draw's floor or capability when > 0.
+;; Reports: unowned share %, purchases touched %, unowned $, per-tx unowned $.
+to-report sweep-run [ cfg d floor-override cap-override ]
+  use-config cfg
+  apply-draw d
+  if floor-override > 0 [ set auto-approval-floor floor-override ]
+  if cap-override > 0   [ set-cap cap-override ]   ;; V4.1: both levels
+  run-batch
+  report (list avg-share (avg "burden") (avg "acct") (avg "un-pertx"))
+end
+
+to-report csv-row [ xs ]
+  report reduce [ [a b] -> (word a "," b) ] xs
+end
+
+;; =====================================================================
+;;  EXPERIMENT 9  --  Global sensitivity sweep (Latin hypercube)
+;;  Varies all 16 assumptions together. For every draw:
+;;   (a) DoA and HCOT-RRAR at the draw's floor;
+;;   (b) the floor test: DoA at six floors ($100 to $25,000) -- can any
+;;       floor match HCOT-RRAR's unowned loss (total, or per purchase)
+;;       while touching no more purchases than HCOT-RRAR?
+;;   (c) optional: DoA's unowned share at capability 0.80 and 0.99.
+;;  Answers: robustness of Results 1-3 (Section 4.5; Appendix C, C3-C4).
+;; =====================================================================
+
+to exp9-global-sweep
+  reset-timer
+  no-display
+  let r0 n-reps
+  if sweep-draws = 0 [ set sweep-draws 200 ]
+  if sweep-reps  = 0 [ set sweep-reps 20 ]
+  if sweep-seed  = 0 [ set sweep-seed 9090 ]
+  if sweep-cap-check? = 0 [ set sweep-cap-check? true ]
+  let floors [ 100 500 1000 2500 10000 25000 ]
+  let design lhs-design sweep-draws
+  set n-reps sweep-reps
+  banner (word "EXP 9  Global sweep (V4.1, 17 inputs): " sweep-draws " Latin hypercube draws   [Section 4.5]")
+
+  if file-exists? "exp9-sweep.csv" [ file-delete "exp9-sweep.csv" ]
+  file-open "exp9-sweep.csv"
+  file-print (word "draw,capability,m_legal,m_fraud,m_finance,m_novel,m_sev_legal,m_sev_fraud,"
+                   "split_rate,sigma,mu,scheme_rate,unowned_detection,false_alarms,audit_rate,"
+                   "risk_slope,floor,capability_judgement,doa_share,hcot_share,doa_touched,hcot_touched,"
+                   "doa_unowned,hcot_unowned,doa_pertx_unowned,tune_total,tune_pertx,"
+                   "doa_share_cap080,doa_share_cap099")
+
+  let gaps [] let ratios [] let hcs [] let dcs [] let extras []
+  let n-tune 0 let n-tune-tx 0 let n-rise 0
+  let i 0
+  foreach design [ d ->
+    set i i + 1
+    let r-doa  sweep-run "DoA" d 0 0
+    let r-hcot sweep-run "HCOT-RRAR" d 0 0
+    let tune? false
+    let tune-tx? false
+    foreach floors [ f ->
+      let r sweep-run "DoA" d f 0
+      if ((item 2 r) <= (item 2 r-hcot)) and ((item 1 r) <= (item 1 r-hcot)) [ set tune? true ]
+      if ((item 3 r) <= (item 2 r-hcot)) and ((item 1 r) <= (item 1 r-hcot)) [ set tune-tx? true ]
+    ]
+    if tune?    [ set n-tune n-tune + 1 ]
+    if tune-tx? [ set n-tune-tx n-tune-tx + 1 ]
+    let s-lo "NA"
+    let s-hi "NA"
+    if sweep-cap-check? [
+      set s-lo item 0 (sweep-run "DoA" d 0 0.80)
+      set s-hi item 0 (sweep-run "DoA" d 0 0.99)
+      if s-hi > s-lo [ set n-rise n-rise + 1 ]
+    ]
+    set dcs    lput (item 0 r-doa) dcs
+    set hcs    lput (item 0 r-hcot) hcs
+    set gaps   lput ((item 0 r-doa) - (item 0 r-hcot)) gaps
+    if (item 0 r-hcot) > 0 [ set ratios lput ((item 0 r-doa) / (item 0 r-hcot)) ratios ]
+    set extras lput ((item 1 r-hcot) - (item 1 r-doa)) extras
+    file-print csv-row (sentence i (sublist d 0 15) (exp (item 15 d)) (item 16 d)
+                        (item 0 r-doa) (item 0 r-hcot) (item 1 r-doa) (item 1 r-hcot)
+                        (item 2 r-doa) (item 2 r-hcot) (item 3 r-doa)
+                        tune? tune-tx? s-lo s-hi)
+    if i mod 10 = 0 [ print (word "  draw " i " of " sweep-draws "  (" (precision (timer / 60) 1) " min)") ]
+  ]
+  file-close
+
+  let n length design
+  print ""
+  print (word "Draws: " n "   replications per run: " sweep-reps "   design seed: " sweep-seed)
+  print (word "DoA unowned share > HCOT-RRAR's:  " (pct (100 * (length (filter [ g -> g > 0 ] gaps)) / n)) " of draws")
+  print (word "Gap DoA - HCOT-RRAR (pp):          min " (precision min gaps 1) "  median " (precision median gaps 1)
+              "  max " (precision max gaps 1) "  (p5 " (precision (pctile gaps 0.05) 1) ", p95 " (precision (pctile gaps 0.95) 1) ")")
+  print (word "Unowned share, DoA (%):            p5 " (precision (pctile dcs 0.05) 1) "  median " (precision median dcs 1)
+              "  p95 " (precision (pctile dcs 0.95) 1))
+  print (word "Unowned share, HCOT-RRAR (%):      median " (precision median hcs 1) "  p95 " (precision (pctile hcs 0.95) 1)
+              "  max " (precision max hcs 1))
+  if not empty? ratios [
+    print (word "Ratio DoA / HCOT-RRAR:             min " (precision min ratios 1) "  median " (precision median ratios 1)) ]
+  print (word "Floor test, a DoA floor matches HCOT-RRAR with no more touches:  total "
+              (pct (100 * n-tune / n)) "   per purchase " (pct (100 * n-tune-tx / n)) " of draws")
+  print (word "Extra purchases touched by HCOT-RRAR (pp): p5 " (precision (pctile extras 0.05) 1)
+              "  median " (precision median extras 1) "  p95 " (precision (pctile extras 0.95) 1))
+  if sweep-cap-check? [
+    print (word "DoA total unowned share higher at capability 0.99 than 0.80: " (pct (100 * n-rise / n)) " of draws") ]
+  print "Rows per draw are in exp9-sweep.csv (next to the saved model)."
+  set n-reps r0
+  display
+  print (word "Finished in " (precision (timer / 60) 1) " minutes.")
+end
+
+;; Small test run: 5 draws x 2 replications (seconds). Restores the sizes.
+to exp9-quick
+  let d0 sweep-draws  let r0 sweep-reps
+  set sweep-draws 5  set sweep-reps 2
+  exp9-global-sweep
+  set sweep-draws d0  set sweep-reps r0
+end
+
+;; =====================================================================
+;;  MODEL V4.1  (11 Nov 2026)  --  v41-check, EXPERIMENT 10, run-everything
+;; =====================================================================
+
+;; The V4 settings: one capability level for every check, split rate 0.25.
+;; Call after use-config. (Layers 2 and 14 change steps only, not losses.)
+to v4-settings
+  set capability-judgement capability
+  set legitimate-split-rate 0.25
+end
+
+;; Check first: with the V4 settings, V4.1 must reproduce V4 exactly.
+to v41-check
+  reset-timer
+  no-display
+  let r0 n-reps
+  set n-reps 200
+  print "v41-check: V4.1 with the V4 settings (one level 0.95, split 0.25)"
+  use-config "DoA"        v4-settings  run-batch
+  print (word "DoA        unowned% " (pct avg-share) "   per-tx loss " (money (avg "loss-pertx"))
+              "   (V4: 62.2%, $3.01M)")
+  use-config "HCOT-RRAR"  v4-settings  run-batch
+  print (word "HCOT-RRAR  unowned% " (pct avg-share) "   (V4: 1.9%)")
+  print "V4.1 with the new defaults (structured 0.95, judgement 0.80, split 0.11)"
+  use-config "DoA"        run-batch
+  print (word "DoA        unowned% " (pct avg-share) "   per-tx loss " (money (avg "loss-pertx"))
+              "   scheme loss " (money (avg "loss-scheme")))
+  use-config "HCOT-RRAR"  run-batch
+  print (word "HCOT-RRAR  unowned% " (pct avg-share) "   per-tx loss " (money (avg "loss-pertx"))
+              "   scheme loss " (money (avg "loss-scheme")))
+  set n-reps r0
+  display
+  print (word "v41-check finished in " (precision (timer / 60) 1) " minutes.")
+end
+
+;; =====================================================================
+;;  EXPERIMENT 10  --  Two capability levels varied separately   (V4.1)
+;;  Structured level x judgement-heavy level, DoA and HCOT-RRAR.
+;;  Expectation E12: DoA leaves more loss unowned than HCOT-RRAR in every
+;;  cell, and the gap does not close as either level rises.
+;; =====================================================================
+
+to exp10-two-capabilities
+  let r0 n-reps
+  set n-reps 200
+  banner "EXP 10  Two capability levels   [Result 2 robustness | E12]"
+  print (word (pad "structured" 12) (pad "judgement" 11) (pad "DoA unowned%" 14) (pad "HCOT unowned%" 15)
+              (pad "gap (pp)" 10) (pad "DoA per-tx loss" 17) (pad "DoA novel unowned" 19) "HCOT scheme loss")
+  let n-cells 0
+  let n-gap 0
+  foreach [ 0.80 0.90 0.95 0.99 ] [ cs ->
+    foreach [ 0.65 0.80 0.90 0.95 0.99 ] [ cj ->
+      use-config "DoA"
+      set capability cs  set capability-judgement cj
+      run-batch
+      let d-share avg-share
+      let d-pertx avg "loss-pertx"
+      let d-novel avg "un-novel"
+      use-config "HCOT-RRAR"
+      set capability cs  set capability-judgement cj
+      run-batch
+      set n-cells n-cells + 1
+      if d-share > avg-share [ set n-gap n-gap + 1 ]
+      print (word (pad cs 12) (pad cj 11) (pad (pct d-share) 14) (pad (pct avg-share) 15)
+                  (pad (precision (d-share - avg-share) 1) 10) (pad (money d-pertx) 17)
+                  (pad (money d-novel) 19) (money (avg "loss-scheme")))
+    ]
+  ]
+  print (word "DoA unowned share above HCOT-RRAR's in " n-gap " of " n-cells " cells (E12).")
+  print "Read: the judgement level moves the novel-case and scheme channels;"
+  print "the structured level moves legal, fraud and financial misses. Neither"
+  print "changes who owns what, so the gap between the worlds should persist."
+  set n-reps r0
+end
+
+;; Everything for the results of record, in one command (run overnight).
+to run-everything
+  v41-check
+  set n-reps 200
+  run-all
+  exp8-all
+  exp8f-risk-and-size
+  exp10-two-capabilities
+  set sweep-draws 200  set sweep-reps 20
+  exp9-global-sweep
+  print ""
+  print "run-everything finished. Copy the whole Command Center output and keep it."
+  print "exp9-sweep.csv is next to the saved model." 
+end
+]]></code>
+  <widgets>
+    <view x="368" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-16" height="434" showTickCounter="true" patchSize="13.0" fontSize="10" wrappingAllowedY="true" width="434" tickCounterLabel="ticks" maxPycor="16" updateMode="0" maxPxcor="16" minPxcor="-16"></view>
+  </widgets>
+  <info>## WHAT IS IT?
+
+(a general understanding of what the model is trying to show or explain)
+
+## HOW IT WORKS
+
+(what rules the agents use to create the overall behavior of the model)
+
+## HOW TO USE IT
+
+(how to use the model, including a description of each of the items in the Interface tab)
+
+## THINGS TO NOTICE
+
+(suggested things for the user to notice while running the model)
+
+## THINGS TO TRY
+
+(suggested things for the user to try to do (move sliders, switches, etc.) with the model)
+
+## EXTENDING THE MODEL
+
+(suggested things to add or change in the Code tab to make the model more complicated, detailed, accurate, etc.)
+
+## NETLOGO FEATURES
+
+(interesting or unusual features of NetLogo that the model uses, particularly in the Code tab; or where workarounds were needed for missing features)
+
+## RELATED MODELS
+
+(models in the NetLogo Models Library and elsewhere which are of related interest)
+
+## CREDITS AND REFERENCES
+
+(a reference to the model's URL on the web if it has one, as well as any other necessary credits, citations, and links)
+</info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="airplane" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="0"></point>
+        <point x="135" y="15"></point>
+        <point x="120" y="60"></point>
+        <point x="120" y="105"></point>
+        <point x="15" y="165"></point>
+        <point x="15" y="195"></point>
+        <point x="120" y="180"></point>
+        <point x="135" y="240"></point>
+        <point x="105" y="270"></point>
+        <point x="120" y="285"></point>
+        <point x="150" y="270"></point>
+        <point x="180" y="285"></point>
+        <point x="210" y="270"></point>
+        <point x="165" y="240"></point>
+        <point x="180" y="180"></point>
+        <point x="285" y="195"></point>
+        <point x="285" y="165"></point>
+        <point x="180" y="105"></point>
+        <point x="180" y="60"></point>
+        <point x="165" y="15"></point>
+      </polygon>
+    </shape>
+    <shape name="arrow" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="0"></point>
+        <point x="0" y="150"></point>
+        <point x="105" y="150"></point>
+        <point x="105" y="293"></point>
+        <point x="195" y="293"></point>
+        <point x="195" y="150"></point>
+        <point x="300" y="150"></point>
+      </polygon>
+    </shape>
+    <shape name="box" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="285"></point>
+        <point x="285" y="225"></point>
+        <point x="285" y="75"></point>
+        <point x="150" y="135"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="135"></point>
+        <point x="15" y="75"></point>
+        <point x="150" y="15"></point>
+        <point x="285" y="75"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="15" y="75"></point>
+        <point x="15" y="225"></point>
+        <point x="150" y="285"></point>
+        <point x="150" y="135"></point>
+      </polygon>
+      <line endX="150" startY="285" marked="false" color="255" endY="135" startX="150"></line>
+      <line endX="15" startY="135" marked="false" color="255" endY="75" startX="150"></line>
+      <line endX="285" startY="135" marked="false" color="255" endY="75" startX="150"></line>
+    </shape>
+    <shape name="bug" rotatable="true" editableColorIndex="0">
+      <circle x="96" y="182" marked="true" color="-1920102913" diameter="108" filled="true"></circle>
+      <circle x="110" y="127" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <circle x="110" y="75" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <line endX="80" startY="100" marked="true" color="-1920102913" endY="30" startX="150"></line>
+      <line endX="220" startY="100" marked="true" color="-1920102913" endY="30" startX="150"></line>
+    </shape>
+    <shape name="butterfly" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="165"></point>
+        <point x="209" y="199"></point>
+        <point x="225" y="225"></point>
+        <point x="225" y="255"></point>
+        <point x="195" y="270"></point>
+        <point x="165" y="255"></point>
+        <point x="150" y="240"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="165"></point>
+        <point x="89" y="198"></point>
+        <point x="75" y="225"></point>
+        <point x="75" y="255"></point>
+        <point x="105" y="270"></point>
+        <point x="135" y="255"></point>
+        <point x="150" y="240"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="139" y="148"></point>
+        <point x="100" y="105"></point>
+        <point x="55" y="90"></point>
+        <point x="25" y="90"></point>
+        <point x="10" y="105"></point>
+        <point x="10" y="135"></point>
+        <point x="25" y="180"></point>
+        <point x="40" y="195"></point>
+        <point x="85" y="194"></point>
+        <point x="139" y="163"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="162" y="150"></point>
+        <point x="200" y="105"></point>
+        <point x="245" y="90"></point>
+        <point x="275" y="90"></point>
+        <point x="290" y="105"></point>
+        <point x="290" y="135"></point>
+        <point x="275" y="180"></point>
+        <point x="260" y="195"></point>
+        <point x="215" y="195"></point>
+        <point x="162" y="165"></point>
+      </polygon>
+      <polygon color="255" filled="true" marked="false">
+        <point x="150" y="255"></point>
+        <point x="135" y="225"></point>
+        <point x="120" y="150"></point>
+        <point x="135" y="120"></point>
+        <point x="150" y="105"></point>
+        <point x="165" y="120"></point>
+        <point x="180" y="150"></point>
+        <point x="165" y="225"></point>
+      </polygon>
+      <circle x="135" y="90" marked="false" color="255" diameter="30" filled="true"></circle>
+      <line endX="195" startY="105" marked="false" color="255" endY="60" startX="150"></line>
+      <line endX="105" startY="105" marked="false" color="255" endY="60" startX="150"></line>
+    </shape>
+    <shape name="car" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="300" y="180"></point>
+        <point x="279" y="164"></point>
+        <point x="261" y="144"></point>
+        <point x="240" y="135"></point>
+        <point x="226" y="132"></point>
+        <point x="213" y="106"></point>
+        <point x="203" y="84"></point>
+        <point x="185" y="63"></point>
+        <point x="159" y="50"></point>
+        <point x="135" y="50"></point>
+        <point x="75" y="60"></point>
+        <point x="0" y="150"></point>
+        <point x="0" y="165"></point>
+        <point x="0" y="225"></point>
+        <point x="300" y="225"></point>
+        <point x="300" y="180"></point>
+      </polygon>
+      <circle x="180" y="180" marked="false" color="255" diameter="90" filled="true"></circle>
+      <circle x="30" y="180" marked="false" color="255" diameter="90" filled="true"></circle>
+      <polygon color="255" filled="true" marked="false">
+        <point x="162" y="80"></point>
+        <point x="132" y="78"></point>
+        <point x="134" y="135"></point>
+        <point x="209" y="135"></point>
+        <point x="194" y="105"></point>
+        <point x="189" y="96"></point>
+        <point x="180" y="89"></point>
+      </polygon>
+      <circle x="47" y="195" marked="true" color="-1920102913" diameter="58" filled="true"></circle>
+      <circle x="195" y="195" marked="true" color="-1920102913" diameter="58" filled="true"></circle>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+    <shape name="circle 2" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+      <circle x="30" y="30" marked="false" color="255" diameter="240" filled="true"></circle>
+    </shape>
+    <shape name="cow" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="200" y="193"></point>
+        <point x="197" y="249"></point>
+        <point x="179" y="249"></point>
+        <point x="177" y="196"></point>
+        <point x="166" y="187"></point>
+        <point x="140" y="189"></point>
+        <point x="93" y="191"></point>
+        <point x="78" y="179"></point>
+        <point x="72" y="211"></point>
+        <point x="49" y="209"></point>
+        <point x="48" y="181"></point>
+        <point x="37" y="149"></point>
+        <point x="25" y="120"></point>
+        <point x="25" y="89"></point>
+        <point x="45" y="72"></point>
+        <point x="103" y="84"></point>
+        <point x="179" y="75"></point>
+        <point x="198" y="76"></point>
+        <point x="252" y="64"></point>
+        <point x="272" y="81"></point>
+        <point x="293" y="103"></point>
+        <point x="285" y="121"></point>
+        <point x="255" y="121"></point>
+        <point x="242" y="118"></point>
+        <point x="224" y="167"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="73" y="210"></point>
+        <point x="86" y="251"></point>
+        <point x="62" y="249"></point>
+        <point x="48" y="208"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="25" y="114"></point>
+        <point x="16" y="195"></point>
+        <point x="9" y="204"></point>
+        <point x="23" y="213"></point>
+        <point x="25" y="200"></point>
+        <point x="39" y="123"></point>
+      </polygon>
+    </shape>
+    <shape name="cylinder" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+    <shape name="dot" rotatable="false" editableColorIndex="0">
+      <circle x="90" y="90" marked="true" color="-1920102913" diameter="120" filled="true"></circle>
+    </shape>
+    <shape name="face happy" rotatable="false" editableColorIndex="0">
+      <circle x="8" y="8" marked="true" color="-1920102913" diameter="285" filled="true"></circle>
+      <circle x="60" y="75" marked="false" color="255" diameter="60" filled="true"></circle>
+      <circle x="180" y="75" marked="false" color="255" diameter="60" filled="true"></circle>
+      <polygon color="255" filled="true" marked="false">
+        <point x="150" y="255"></point>
+        <point x="90" y="239"></point>
+        <point x="62" y="213"></point>
+        <point x="47" y="191"></point>
+        <point x="67" y="179"></point>
+        <point x="90" y="203"></point>
+        <point x="109" y="218"></point>
+        <point x="150" y="225"></point>
+        <point x="192" y="218"></point>
+        <point x="210" y="203"></point>
+        <point x="227" y="181"></point>
+        <point x="251" y="194"></point>
+        <point x="236" y="217"></point>
+        <point x="212" y="240"></point>
+      </polygon>
+    </shape>
+    <shape name="face neutral" rotatable="false" editableColorIndex="0">
+      <circle x="8" y="7" marked="true" color="-1920102913" diameter="285" filled="true"></circle>
+      <circle x="60" y="75" marked="false" color="255" diameter="60" filled="true"></circle>
+      <circle x="180" y="75" marked="false" color="255" diameter="60" filled="true"></circle>
+      <rectangle endX="240" startY="195" marked="false" color="255" endY="225" startX="60" filled="true"></rectangle>
+    </shape>
+    <shape name="face sad" rotatable="false" editableColorIndex="0">
+      <circle x="8" y="8" marked="true" color="-1920102913" diameter="285" filled="true"></circle>
+      <circle x="60" y="75" marked="false" color="255" diameter="60" filled="true"></circle>
+      <circle x="180" y="75" marked="false" color="255" diameter="60" filled="true"></circle>
+      <polygon color="255" filled="true" marked="false">
+        <point x="150" y="168"></point>
+        <point x="90" y="184"></point>
+        <point x="62" y="210"></point>
+        <point x="47" y="232"></point>
+        <point x="67" y="244"></point>
+        <point x="90" y="220"></point>
+        <point x="109" y="205"></point>
+        <point x="150" y="198"></point>
+        <point x="192" y="205"></point>
+        <point x="210" y="220"></point>
+        <point x="227" y="242"></point>
+        <point x="251" y="229"></point>
+        <point x="236" y="206"></point>
+        <point x="212" y="183"></point>
+      </polygon>
+    </shape>
+    <shape name="fish" rotatable="false" editableColorIndex="0">
+      <polygon color="-1" filled="true" marked="false">
+        <point x="44" y="131"></point>
+        <point x="21" y="87"></point>
+        <point x="15" y="86"></point>
+        <point x="0" y="120"></point>
+        <point x="15" y="150"></point>
+        <point x="0" y="180"></point>
+        <point x="13" y="214"></point>
+        <point x="20" y="212"></point>
+        <point x="45" y="166"></point>
+      </polygon>
+      <polygon color="-1" filled="true" marked="false">
+        <point x="135" y="195"></point>
+        <point x="119" y="235"></point>
+        <point x="95" y="218"></point>
+        <point x="76" y="210"></point>
+        <point x="46" y="204"></point>
+        <point x="60" y="165"></point>
+      </polygon>
+      <polygon color="-1" filled="true" marked="false">
+        <point x="75" y="45"></point>
+        <point x="83" y="77"></point>
+        <point x="71" y="103"></point>
+        <point x="86" y="114"></point>
+        <point x="166" y="78"></point>
+        <point x="135" y="60"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="30" y="136"></point>
+        <point x="151" y="77"></point>
+        <point x="226" y="81"></point>
+        <point x="280" y="119"></point>
+        <point x="292" y="146"></point>
+        <point x="292" y="160"></point>
+        <point x="287" y="170"></point>
+        <point x="270" y="195"></point>
+        <point x="195" y="210"></point>
+        <point x="151" y="212"></point>
+        <point x="30" y="166"></point>
+      </polygon>
+      <circle x="215" y="106" marked="false" color="255" diameter="30" filled="true"></circle>
+    </shape>
+    <shape name="flag" rotatable="false" editableColorIndex="0">
+      <rectangle endX="75" startY="15" marked="true" color="-1920102913" endY="300" startX="60" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="90" y="150"></point>
+        <point x="270" y="90"></point>
+        <point x="90" y="30"></point>
+      </polygon>
+      <line endX="90" startY="135" marked="true" color="-1920102913" endY="135" startX="75"></line>
+      <line endX="90" startY="45" marked="true" color="-1920102913" endY="45" startX="75"></line>
+    </shape>
+    <shape name="flower" rotatable="false" editableColorIndex="0">
+      <polygon color="1504722175" filled="true" marked="false">
+        <point x="135" y="120"></point>
+        <point x="165" y="165"></point>
+        <point x="180" y="210"></point>
+        <point x="180" y="240"></point>
+        <point x="150" y="300"></point>
+        <point x="165" y="300"></point>
+        <point x="195" y="240"></point>
+        <point x="195" y="195"></point>
+        <point x="165" y="135"></point>
+      </polygon>
+      <circle x="85" y="132" marked="true" color="-1920102913" diameter="38" filled="true"></circle>
+      <circle x="130" y="147" marked="true" color="-1920102913" diameter="38" filled="true"></circle>
+      <circle x="192" y="85" marked="true" color="-1920102913" diameter="38" filled="true"></circle>
+      <circle x="85" y="40" marked="true" color="-1920102913" diameter="38" filled="true"></circle>
+      <circle x="177" y="40" marked="true" color="-1920102913" diameter="38" filled="true"></circle>
+      <circle x="177" y="132" marked="true" color="-1920102913" diameter="38" filled="true"></circle>
+      <circle x="70" y="85" marked="true" color="-1920102913" diameter="38" filled="true"></circle>
+      <circle x="130" y="25" marked="true" color="-1920102913" diameter="38" filled="true"></circle>
+      <circle x="96" y="51" marked="true" color="-1920102913" diameter="108" filled="true"></circle>
+      <circle x="113" y="68" marked="false" color="255" diameter="74" filled="true"></circle>
+      <polygon color="1504722175" filled="true" marked="false">
+        <point x="189" y="233"></point>
+        <point x="219" y="188"></point>
+        <point x="249" y="173"></point>
+        <point x="279" y="188"></point>
+        <point x="234" y="218"></point>
+      </polygon>
+      <polygon color="1504722175" filled="true" marked="false">
+        <point x="180" y="255"></point>
+        <point x="150" y="210"></point>
+        <point x="105" y="210"></point>
+        <point x="75" y="240"></point>
+        <point x="135" y="240"></point>
+      </polygon>
+    </shape>
+    <shape name="house" rotatable="false" editableColorIndex="0">
+      <rectangle endX="255" startY="120" marked="true" color="-1920102913" endY="285" startX="45" filled="true"></rectangle>
+      <rectangle endX="180" startY="210" marked="false" color="255" endY="285" startX="120" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="15" y="120"></point>
+        <point x="150" y="15"></point>
+        <point x="285" y="120"></point>
+      </polygon>
+      <line endX="270" startY="120" marked="false" color="255" endY="120" startX="30"></line>
+    </shape>
+    <shape name="leaf" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="210"></point>
+        <point x="135" y="195"></point>
+        <point x="120" y="210"></point>
+        <point x="60" y="210"></point>
+        <point x="30" y="195"></point>
+        <point x="60" y="180"></point>
+        <point x="60" y="165"></point>
+        <point x="15" y="135"></point>
+        <point x="30" y="120"></point>
+        <point x="15" y="105"></point>
+        <point x="40" y="104"></point>
+        <point x="45" y="90"></point>
+        <point x="60" y="90"></point>
+        <point x="90" y="105"></point>
+        <point x="105" y="120"></point>
+        <point x="120" y="120"></point>
+        <point x="105" y="60"></point>
+        <point x="120" y="60"></point>
+        <point x="135" y="30"></point>
+        <point x="150" y="15"></point>
+        <point x="165" y="30"></point>
+        <point x="180" y="60"></point>
+        <point x="195" y="60"></point>
+        <point x="180" y="120"></point>
+        <point x="195" y="120"></point>
+        <point x="210" y="105"></point>
+        <point x="240" y="90"></point>
+        <point x="255" y="90"></point>
+        <point x="263" y="104"></point>
+        <point x="285" y="105"></point>
+        <point x="270" y="120"></point>
+        <point x="285" y="135"></point>
+        <point x="240" y="165"></point>
+        <point x="240" y="180"></point>
+        <point x="270" y="195"></point>
+        <point x="240" y="210"></point>
+        <point x="180" y="210"></point>
+        <point x="165" y="195"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="135" y="195"></point>
+        <point x="135" y="240"></point>
+        <point x="120" y="255"></point>
+        <point x="105" y="255"></point>
+        <point x="105" y="285"></point>
+        <point x="135" y="285"></point>
+        <point x="165" y="240"></point>
+        <point x="165" y="195"></point>
+      </polygon>
+    </shape>
+    <shape name="line" rotatable="true" editableColorIndex="0">
+      <line endX="150" startY="0" marked="true" color="-1920102913" endY="300" startX="150"></line>
+    </shape>
+    <shape name="line half" rotatable="true" editableColorIndex="0">
+      <line endX="150" startY="0" marked="true" color="-1920102913" endY="150" startX="150"></line>
+    </shape>
+    <shape name="pentagon" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="15"></point>
+        <point x="15" y="120"></point>
+        <point x="60" y="285"></point>
+        <point x="240" y="285"></point>
+        <point x="285" y="120"></point>
+      </polygon>
+    </shape>
+    <shape name="person" rotatable="false" editableColorIndex="0">
+      <circle x="110" y="5" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="105" y="90"></point>
+        <point x="120" y="195"></point>
+        <point x="90" y="285"></point>
+        <point x="105" y="300"></point>
+        <point x="135" y="300"></point>
+        <point x="150" y="225"></point>
+        <point x="165" y="300"></point>
+        <point x="195" y="300"></point>
+        <point x="210" y="285"></point>
+        <point x="180" y="195"></point>
+        <point x="195" y="90"></point>
+      </polygon>
+      <rectangle endX="172" startY="79" marked="true" color="-1920102913" endY="94" startX="127" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="195" y="90"></point>
+        <point x="240" y="150"></point>
+        <point x="225" y="180"></point>
+        <point x="165" y="105"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="105" y="90"></point>
+        <point x="60" y="150"></point>
+        <point x="75" y="180"></point>
+        <point x="135" y="105"></point>
+      </polygon>
+    </shape>
+    <shape name="plant" rotatable="false" editableColorIndex="0">
+      <rectangle endX="165" startY="90" marked="true" color="-1920102913" endY="300" startX="135" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="135" y="255"></point>
+        <point x="90" y="210"></point>
+        <point x="45" y="195"></point>
+        <point x="75" y="255"></point>
+        <point x="135" y="285"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="165" y="255"></point>
+        <point x="210" y="210"></point>
+        <point x="255" y="195"></point>
+        <point x="225" y="255"></point>
+        <point x="165" y="285"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="135" y="180"></point>
+        <point x="90" y="135"></point>
+        <point x="45" y="120"></point>
+        <point x="75" y="180"></point>
+        <point x="135" y="210"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="165" y="180"></point>
+        <point x="165" y="210"></point>
+        <point x="225" y="180"></point>
+        <point x="255" y="120"></point>
+        <point x="210" y="135"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="135" y="105"></point>
+        <point x="90" y="60"></point>
+        <point x="45" y="45"></point>
+        <point x="75" y="105"></point>
+        <point x="135" y="135"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="165" y="105"></point>
+        <point x="165" y="135"></point>
+        <point x="225" y="105"></point>
+        <point x="255" y="45"></point>
+        <point x="210" y="60"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="135" y="90"></point>
+        <point x="120" y="45"></point>
+        <point x="150" y="15"></point>
+        <point x="180" y="45"></point>
+        <point x="165" y="90"></point>
+      </polygon>
+    </shape>
+    <shape name="sheep" rotatable="false" editableColorIndex="15">
+      <circle x="203" y="65" marked="true" color="-1" diameter="88" filled="true"></circle>
+      <circle x="70" y="65" marked="true" color="-1" diameter="162" filled="true"></circle>
+      <circle x="150" y="105" marked="true" color="-1" diameter="120" filled="true"></circle>
+      <polygon color="-1920102913" filled="true" marked="false">
+        <point x="218" y="120"></point>
+        <point x="240" y="165"></point>
+        <point x="255" y="165"></point>
+        <point x="278" y="120"></point>
+      </polygon>
+      <circle x="214" y="72" marked="false" color="-1920102913" diameter="67" filled="true"></circle>
+      <rectangle endX="179" startY="223" marked="true" color="-1" endY="298" startX="164" filled="true"></rectangle>
+      <polygon color="-1" filled="true" marked="true">
+        <point x="45" y="285"></point>
+        <point x="30" y="285"></point>
+        <point x="30" y="240"></point>
+        <point x="15" y="195"></point>
+        <point x="45" y="210"></point>
+      </polygon>
+      <circle x="3" y="83" marked="true" color="-1" diameter="150" filled="true"></circle>
+      <rectangle endX="80" startY="221" marked="true" color="-1" endY="296" startX="65" filled="true"></rectangle>
+      <polygon color="-1" filled="true" marked="true">
+        <point x="195" y="285"></point>
+        <point x="210" y="285"></point>
+        <point x="210" y="240"></point>
+        <point x="240" y="210"></point>
+        <point x="195" y="210"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="false">
+        <point x="276" y="85"></point>
+        <point x="285" y="105"></point>
+        <point x="302" y="99"></point>
+        <point x="294" y="83"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="false">
+        <point x="219" y="85"></point>
+        <point x="210" y="105"></point>
+        <point x="193" y="99"></point>
+        <point x="201" y="83"></point>
+      </polygon>
+    </shape>
+    <shape name="square" rotatable="false" editableColorIndex="0">
+      <rectangle endX="270" startY="30" marked="true" color="-1920102913" endY="270" startX="30" filled="true"></rectangle>
+    </shape>
+    <shape name="square 2" rotatable="false" editableColorIndex="0">
+      <rectangle endX="270" startY="30" marked="true" color="-1920102913" endY="270" startX="30" filled="true"></rectangle>
+      <rectangle endX="240" startY="60" marked="false" color="255" endY="240" startX="60" filled="true"></rectangle>
+    </shape>
+    <shape name="star" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="151" y="1"></point>
+        <point x="185" y="108"></point>
+        <point x="298" y="108"></point>
+        <point x="207" y="175"></point>
+        <point x="242" y="282"></point>
+        <point x="151" y="216"></point>
+        <point x="59" y="282"></point>
+        <point x="94" y="175"></point>
+        <point x="3" y="108"></point>
+        <point x="116" y="108"></point>
+      </polygon>
+    </shape>
+    <shape name="target" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+      <circle x="30" y="30" marked="false" color="255" diameter="240" filled="true"></circle>
+      <circle x="60" y="60" marked="true" color="-1920102913" diameter="180" filled="true"></circle>
+      <circle x="90" y="90" marked="false" color="255" diameter="120" filled="true"></circle>
+      <circle x="120" y="120" marked="true" color="-1920102913" diameter="60" filled="true"></circle>
+    </shape>
+    <shape name="tree" rotatable="false" editableColorIndex="0">
+      <circle x="118" y="3" marked="true" color="-1920102913" diameter="94" filled="true"></circle>
+      <rectangle endX="180" startY="195" marked="false" color="-1653716737" endY="300" startX="120" filled="true"></rectangle>
+      <circle x="65" y="21" marked="true" color="-1920102913" diameter="108" filled="true"></circle>
+      <circle x="116" y="41" marked="true" color="-1920102913" diameter="127" filled="true"></circle>
+      <circle x="45" y="90" marked="true" color="-1920102913" diameter="120" filled="true"></circle>
+      <circle x="104" y="74" marked="true" color="-1920102913" diameter="152" filled="true"></circle>
+    </shape>
+    <shape name="triangle" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="30"></point>
+        <point x="15" y="255"></point>
+        <point x="285" y="255"></point>
+      </polygon>
+    </shape>
+    <shape name="triangle 2" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="30"></point>
+        <point x="15" y="255"></point>
+        <point x="285" y="255"></point>
+      </polygon>
+      <polygon color="255" filled="true" marked="false">
+        <point x="151" y="99"></point>
+        <point x="225" y="223"></point>
+        <point x="75" y="224"></point>
+      </polygon>
+    </shape>
+    <shape name="truck" rotatable="false" editableColorIndex="0">
+      <rectangle endX="195" startY="45" marked="true" color="-1920102913" endY="187" startX="4" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="296" y="193"></point>
+        <point x="296" y="150"></point>
+        <point x="259" y="134"></point>
+        <point x="244" y="104"></point>
+        <point x="208" y="104"></point>
+        <point x="207" y="194"></point>
+      </polygon>
+      <rectangle endX="195" startY="60" marked="false" color="-1" endY="105" startX="195" filled="true"></rectangle>
+      <polygon color="255" filled="true" marked="false">
+        <point x="238" y="112"></point>
+        <point x="252" y="141"></point>
+        <point x="219" y="141"></point>
+        <point x="218" y="112"></point>
+      </polygon>
+      <circle x="234" y="174" marked="false" color="255" diameter="42" filled="true"></circle>
+      <rectangle endX="214" startY="185" marked="true" color="-1920102913" endY="194" startX="181" filled="true"></rectangle>
+      <circle x="144" y="174" marked="false" color="255" diameter="42" filled="true"></circle>
+      <circle x="24" y="174" marked="false" color="255" diameter="42" filled="true"></circle>
+      <circle x="24" y="174" marked="true" color="-1920102913" diameter="42" filled="false"></circle>
+      <circle x="144" y="174" marked="true" color="-1920102913" diameter="42" filled="false"></circle>
+      <circle x="234" y="174" marked="true" color="-1920102913" diameter="42" filled="false"></circle>
+    </shape>
+    <shape name="turtle" rotatable="true" editableColorIndex="0">
+      <polygon color="1504722175" filled="true" marked="false">
+        <point x="215" y="204"></point>
+        <point x="240" y="233"></point>
+        <point x="246" y="254"></point>
+        <point x="228" y="266"></point>
+        <point x="215" y="252"></point>
+        <point x="193" y="210"></point>
+      </polygon>
+      <polygon color="1504722175" filled="true" marked="false">
+        <point x="195" y="90"></point>
+        <point x="225" y="75"></point>
+        <point x="245" y="75"></point>
+        <point x="260" y="89"></point>
+        <point x="269" y="108"></point>
+        <point x="261" y="124"></point>
+        <point x="240" y="105"></point>
+        <point x="225" y="105"></point>
+        <point x="210" y="105"></point>
+      </polygon>
+      <polygon color="1504722175" filled="true" marked="false">
+        <point x="105" y="90"></point>
+        <point x="75" y="75"></point>
+        <point x="55" y="75"></point>
+        <point x="40" y="89"></point>
+        <point x="31" y="108"></point>
+        <point x="39" y="124"></point>
+        <point x="60" y="105"></point>
+        <point x="75" y="105"></point>
+        <point x="90" y="105"></point>
+      </polygon>
+      <polygon color="1504722175" filled="true" marked="false">
+        <point x="132" y="85"></point>
+        <point x="134" y="64"></point>
+        <point x="107" y="51"></point>
+        <point x="108" y="17"></point>
+        <point x="150" y="2"></point>
+        <point x="192" y="18"></point>
+        <point x="192" y="52"></point>
+        <point x="169" y="65"></point>
+        <point x="172" y="87"></point>
+      </polygon>
+      <polygon color="1504722175" filled="true" marked="false">
+        <point x="85" y="204"></point>
+        <point x="60" y="233"></point>
+        <point x="54" y="254"></point>
+        <point x="72" y="266"></point>
+        <point x="85" y="252"></point>
+        <point x="107" y="210"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="119" y="75"></point>
+        <point x="179" y="75"></point>
+        <point x="209" y="101"></point>
+        <point x="224" y="135"></point>
+        <point x="220" y="225"></point>
+        <point x="175" y="261"></point>
+        <point x="128" y="261"></point>
+        <point x="81" y="224"></point>
+        <point x="74" y="135"></point>
+        <point x="88" y="99"></point>
+      </polygon>
+    </shape>
+    <shape name="wheel" rotatable="false" editableColorIndex="0">
+      <circle x="3" y="3" marked="true" color="-1920102913" diameter="294" filled="true"></circle>
+      <circle x="30" y="30" marked="false" color="255" diameter="240" filled="true"></circle>
+      <line endX="150" startY="285" marked="true" color="-1920102913" endY="15" startX="150"></line>
+      <line endX="285" startY="150" marked="true" color="-1920102913" endY="150" startX="15"></line>
+      <circle x="120" y="120" marked="true" color="-1920102913" diameter="60" filled="true"></circle>
+      <line endX="79" startY="40" marked="true" color="-1920102913" endY="269" startX="216"></line>
+      <line endX="269" startY="84" marked="true" color="-1920102913" endY="221" startX="40"></line>
+      <line endX="269" startY="216" marked="true" color="-1920102913" endY="79" startX="40"></line>
+      <line endX="221" startY="40" marked="true" color="-1920102913" endY="269" startX="84"></line>
+    </shape>
+    <shape name="wolf" rotatable="false" editableColorIndex="0">
+      <polygon color="255" filled="true" marked="false">
+        <point x="253" y="133"></point>
+        <point x="245" y="131"></point>
+        <point x="245" y="133"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="2" y="194"></point>
+        <point x="13" y="197"></point>
+        <point x="30" y="191"></point>
+        <point x="38" y="193"></point>
+        <point x="38" y="205"></point>
+        <point x="20" y="226"></point>
+        <point x="20" y="257"></point>
+        <point x="27" y="265"></point>
+        <point x="38" y="266"></point>
+        <point x="40" y="260"></point>
+        <point x="31" y="253"></point>
+        <point x="31" y="230"></point>
+        <point x="60" y="206"></point>
+        <point x="68" y="198"></point>
+        <point x="75" y="209"></point>
+        <point x="66" y="228"></point>
+        <point x="65" y="243"></point>
+        <point x="82" y="261"></point>
+        <point x="84" y="268"></point>
+        <point x="100" y="267"></point>
+        <point x="103" y="261"></point>
+        <point x="77" y="239"></point>
+        <point x="79" y="231"></point>
+        <point x="100" y="207"></point>
+        <point x="98" y="196"></point>
+        <point x="119" y="201"></point>
+        <point x="143" y="202"></point>
+        <point x="160" y="195"></point>
+        <point x="166" y="210"></point>
+        <point x="172" y="213"></point>
+        <point x="173" y="238"></point>
+        <point x="167" y="251"></point>
+        <point x="160" y="248"></point>
+        <point x="154" y="265"></point>
+        <point x="169" y="264"></point>
+        <point x="178" y="247"></point>
+        <point x="186" y="240"></point>
+        <point x="198" y="260"></point>
+        <point x="200" y="271"></point>
+        <point x="217" y="271"></point>
+        <point x="219" y="262"></point>
+        <point x="207" y="258"></point>
+        <point x="195" y="230"></point>
+        <point x="192" y="198"></point>
+        <point x="210" y="184"></point>
+        <point x="227" y="164"></point>
+        <point x="242" y="144"></point>
+        <point x="259" y="145"></point>
+        <point x="284" y="151"></point>
+        <point x="277" y="141"></point>
+        <point x="293" y="140"></point>
+        <point x="299" y="134"></point>
+        <point x="297" y="127"></point>
+        <point x="273" y="119"></point>
+        <point x="270" y="105"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="-1" y="195"></point>
+        <point x="14" y="180"></point>
+        <point x="36" y="166"></point>
+        <point x="40" y="153"></point>
+        <point x="53" y="140"></point>
+        <point x="82" y="131"></point>
+        <point x="134" y="133"></point>
+        <point x="159" y="126"></point>
+        <point x="188" y="115"></point>
+        <point x="227" y="108"></point>
+        <point x="236" y="102"></point>
+        <point x="238" y="98"></point>
+        <point x="268" y="86"></point>
+        <point x="269" y="92"></point>
+        <point x="281" y="87"></point>
+        <point x="269" y="103"></point>
+        <point x="269" y="113"></point>
+      </polygon>
+    </shape>
+    <shape name="x" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="270" y="75"></point>
+        <point x="225" y="30"></point>
+        <point x="30" y="225"></point>
+        <point x="75" y="270"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="30" y="75"></point>
+        <point x="75" y="30"></point>
+        <point x="270" y="225"></point>
+        <point x="225" y="270"></point>
+      </polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+        <line x="0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <previewCommands>setup repeat 75 [ go ]</previewCommands>
+</model>
