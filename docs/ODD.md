@@ -4,7 +4,7 @@ Follows the ODD protocol (Grimm et al. 2020). Parameter values and sources are i
 
 ## 1. Purpose and patterns
 The model shows, under capability parity, how the rule that assigns human owners (by amount, by origin, or by execution) changes who owns the losses of an agentic procure-to-pay process, and at what human workload. The model must reproduce three patterns:
-- identical loss per transaction across governance rules (the parity check);
+- identical within purchase loss across governance rules (the parity check);
 - all unowned per-purchase loss below the floor under DoA;
 - bunching of seen amounts just below the floor.
 
@@ -23,7 +23,7 @@ Every supplier draws its random numbers every period, adversarial or not, and ra
 
 ## 4. Design concepts
 - **Basic principle:** capability parity. Ownership determines who answers, not who detects.
-- **Emergence:** the unowned share, and its response to capability and to the floor, arise from the interaction of amounts, splitting, problem types and the ownership rule.
+- **Emergence:** none in a strong sense; the outputs are aggregates of purchase-level rules and have closed forms (see Verification).
 - **Adaptation:** requesters split purchases between the floor and $25,000 into pieces just below the floor (probability 0.11). The adversarial supplier splits invoices.
 - **Objectives:** requesters avoid approval; the adversary avoids detection.
 - **Learning and prediction:** none.
